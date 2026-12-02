@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Lane Defence</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #16191f;
+    --card: #1c2027;
+    --card-hi: #232832;
+    --line: #2a2f3a;
+    --text: #e6e2d8;
+    --muted: #8b8f99;
+    --gold: #e9b949;
+    --gold-dim: #a8842f;
+    --red: #d9534f;
+    --green: #6cc070;
+    --blue: #4f8fe0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px;
+    display: flex; overflow: hidden; user-select: none;
+  }
+  #stage { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 10px; position: relative; }
+  #game { display: block; border-radius: 10px; cursor: pointer; box-shadow: 0 8px 30px rgba(0,0,0,0.55); }
+
+  /* ---------- Боковая панель ---------- */
+  #side {
+    width: 272px; flex-shrink: 0; background: var(--panel); border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden;
+  }
+  #side::-webkit-scrollbar { width: 6px; }
+  #side::-webkit-scrollbar-thumb { background: #2c313b; border-radius: 3px; }
+  .brand { font-size: 17px; font-weight: 700; letter-spacing: 0.5px; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+  .brand small { color: var(--muted); font-weight: 400; font-size: 11px; letter-spacing: 0; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; display: flex; flex-direction: column; gap: 0; }
+  .chip .v { display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 700; }
+  .chip small { color: var(--muted); font-size: 11px; }
+  .chip svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .chip.bump { animation: bump 0.35s; }
+  @keyframes bump { 30% { border-color: var(--red); background: #2a1c1f; } }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+  .card h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .muted { color: var(--muted); font-size: 12px; line-height: 1.4; }
+  kbd { font-family: inherit; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.08); color: var(--muted); border: 1px solid rgba(255,255,255,0.08); }
+
+  button { font-family: inherit; cursor: pointer; border: none; color: var(--text); }
+  button:disabled { cursor: default; }
+  .primary {
+    width: 100%; padding: 8px; border-radius: 9px; font-size: 15px; font-weight: 700;
+    background: linear-gradient(180deg, #f0c55a, #cf9c2c); color: #2a1e05;
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+    box-shadow: 0 2px 0 #8c6a1c;
+  }
+  .primary kbd { background: rgba(0,0,0,0.15); color: #3d2c08; border-color: transparent; }
+  .primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .primary:disabled { background: #2a2e37; color: #6b707a; box-shadow: none; }
+  .primary:disabled kbd { color: #6b707a; }
+
+  .seg { display: grid; grid-template-columns: repeat(5, 1fr); background: #13161b; border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { background: transparent; color: var(--muted); padding: 5px 0; border-radius: 6px; font-size: 12px; font-weight: 600; }
+  .seg button:hover { color: var(--text); }
+  .seg button.active { background: var(--card-hi); color: var(--gold); box-shadow: inset 0 0 0 1px #3a3f4b; }
+
+  .switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+  .switch input { display: none; }
+  .switch .knob { width: 32px; height: 18px; border-radius: 9px; background: #2c313b; position: relative; transition: background 0.15s; flex-shrink: 0; }
+  .switch .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #9aa0aa; transition: transform 0.15s, background 0.15s; }
+  .switch input:checked + .knob { background: #5c4a1c; }
+  .switch input:checked + .knob::after { transform: translateX(14px); background: var(--gold); }
+  .switch kbd { margin-left: auto; }
+
+  /* Карточки башен */
+  .tower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tower-card {
+    position: relative; display: flex; align-items: center; gap: 6px; padding: 3px 6px;
+    background: #191c22; border: 1px solid var(--line); border-radius: 9px; text-align: left;
+  }
+  .tower-card:hover { background: var(--card-hi); }
+  .tower-card canvas { width: 30px; height: 30px; flex-shrink: 0; }
+  .tower-card .tn { font-size: 12px; font-weight: 600; line-height: 1.15; }
+  .tower-card .tc { font-size: 12px; color: var(--gold); font-weight: 600; display: flex; align-items: center; gap: 3px; }
+  .tower-card .tc svg { width: 10px; height: 10px; }
+  .tower-card .key { position: absolute; bottom: 4px; right: 6px; font-size: 10px; color: #5d626c; }
+  .tower-card.selected { border-color: var(--gold); background: #2a2618; box-shadow: 0 0 0 1px var(--gold) inset; }
+  .tower-card.poor .tc { color: var(--red); }
+  .tower-card.poor canvas { opacity: 0.45; }
+
+  #towerInfo { min-height: 33px; }
+
+  /* Панель прокачки — всплывает на поле рядом с выбранной башней */
+  #selCard {
+    display: none; position: absolute; z-index: 5; width: 200px; padding: 8px; gap: 6px;
+    background: rgba(22,25,31,0.96); border-color: #3a3f4b; box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  }
+  #selCard .sh { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 14px; }
+  #selCard .sh small { color: var(--muted); font-weight: 400; font-size: 11px; }
+  .track { display: flex; flex-direction: column; gap: 3px; }
+  .track .th { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 12px; color: #c9c5bb; }
+  .pips { display: flex; gap: 3px; }
+  .pips i { width: 14px; height: 5px; border-radius: 3px; background: #2c313b; }
+  .pips i.on { background: var(--gold); }
+  .up-btn b { color: #9be39b; }
+  .up-btn {
+    padding: 5px 7px; border-radius: 7px; background: #24432b; color: #cfeccf; font-size: 12px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .up-btn:hover:not(:disabled) { background: #2c5434; }
+  .up-btn:disabled { background: #22262e; color: #6b707a; }
+  .up-btn .price { display: flex; align-items: center; gap: 3px; color: var(--gold); }
+  .up-btn:disabled .price { color: var(--red); }
+  .up-btn svg { width: 10px; height: 10px; }
+  .sell-btn { padding: 5px 7px; border-radius: 7px; background: #3a2224; color: #f0b6b3; font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; }
+  .sell-btn:hover { background: #4a2a2c; }
+  .maxed { font-size: 12px; color: var(--gold); text-align: center; padding: 4px; background: #1d1a12; border-radius: 7px; }
+
+  /* Тестовая панель */
+  #testPanel { border-style: dashed; border-color: #4a3f22; }
+  #testPanel h3 { color: #c9a957; }
+  .test-row { display: flex; gap: 6px; align-items: center; }
+  .test-row input[type=number] {
+    width: 60px; padding: 5px 6px; border-radius: 6px; border: 1px solid var(--line);
+    background: #13161b; color: var(--text); font-family: inherit; font-size: 13px;
+  }
+  .test-row button { flex: 1; padding: 6px; border-radius: 6px; background: #4a3f22; color: #f3dc9b; font-weight: 600; font-size: 12px; }
+  #testPanel { padding: 7px 9px; gap: 6px; }
+  #testPanel .switch { font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <section class="card" id="selCard"></section>
+</div>
+
+<aside id="side">
+  <div class="brand">
+    <svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 20 L14 10 M10 4 L20 14 M14 4 h6 v6 M3 21 l3 -1 l-2 -2 z" stroke="#e9b949" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    Lane Defence <small>прототип</small>
+  </div>
+
+  <div class="stats">
+    <div class="chip" id="moneyChip">
+      <div class="v"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#e9b949"/><circle cx="8" cy="8" r="4" fill="none" stroke="#a8842f" stroke-width="1.5"/></svg><span id="money"></span></div>
+      <small>золото</small>
+    </div>
+    <div class="chip" id="livesChip">
+      <div class="v"><svg viewBox="0 0 16 16"><path d="M8 14 C2 9.5 1 6.5 3 4.2 C4.8 2.3 7 3.2 8 5 C9 3.2 11.2 2.3 13 4.2 C15 6.5 14 9.5 8 14 Z" fill="#d9534f"/></svg><span id="lives"></span></div>
+      <small>жизни</small>
+    </div>
+    <div class="chip">
+      <div class="v"><svg viewBox="0 0 16 16"><path d="M3 2 v12 M3 3 h9 l-2 3 l2 3 h-9" stroke="#7fb4f0" stroke-width="1.6" fill="#7fb4f033"/></svg><span id="wave"></span></div>
+      <small>волна</small>
+    </div>
+  </div>
+
+  <section class="card">
+    <button id="startBtn" class="primary">Старт волны <kbd>Space</kbd></button>
+    <div id="waveInfo" class="muted"></div>
+    <div class="seg" id="speed">
+      <button data-speed="1" class="active">1x</button>
+      <button data-speed="2">2x</button>
+      <button data-speed="3">3x</button>
+      <button data-speed="4">4x</button>
+      <button data-speed="10" title="Для быстрых тестов баланса">10x</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="autoBox"><span class="knob"></span>Автостарт волн <kbd>A</kbd></label>
+  </section>
+
+  <section class="card">
+    <h3 title="Клавиши 1–8">Башни <kbd>1–8</kbd></h3>
+    <div id="towerMenu" class="tower-grid"></div>
+    <div id="towerInfo" class="muted"></div>
+  </section>
+
+  <section class="card" id="testPanel" title="Панель для тестов. Скрыть: TEST_MODE = false в коде">
+    <div class="test-row">
+      <input id="testWave" type="number" min="1" value="1">
+      <button id="testGo">Тест: запустить волну</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="godMode" checked><span class="knob"></span>Без потери жизней</label>
+  </section>
+
+</aside>
+
+<script>
+// ================== НАСТРОЙКИ ==================
+const TILE = 40;
+const COLS = 20, ROWS = 12;
+const W = COLS * TILE, H = ROWS * TILE; // логический размер поля
+const TOTAL_WAVES = 30;
+const AUTO_DELAY = 2;     // секунд паузы перед автостартом волны
+const START_MONEY = 3000; // ДЛЯ ТЕСТОВ. Обычное значение — 100
+const TEST_MODE = true;   // ДЛЯ ТЕСТОВ: панель «запуск любой волны» и режим без потери жизней
+const SELL_RATE = 0.5;    // при продаже возвращается половина вложенного
+
+// Типы башен.
+// tracks — ветки прокачки: у каждой свой список уровней, ветки качаются независимо.
+// Уровень — это набор параметров, которые станут такими после покупки, плюс цена (cost).
+const TOWER_TYPES = {
+  basic: {
+    name: 'Пушка', cost: 50, range: 110, damage: 12, fireRate: 0.5,
+    bulletSpeed: 420, splash: 0, color: '#9fb4d8',
+    desc: 'Быстро стреляет по одной цели',
+    tracks: {
+      damage: { label: 'Урон', levels: [
+        { cost: 35, damage: 16 }, { cost: 55, damage: 21 }, { cost: 80, damage: 28 }
+      ] },
+      rate: { label: 'Скорострельность', levels: [
+        { cost: 35, fireRate: 0.42 }, { cost: 55, fireRate: 0.35 }, { cost: 80, fireRate: 0.28 }
+      ] }
+    }
+  },
+  // Прототип: Split Shot (Medusa). Каждый выстрел — несколько стрел по разным врагам.
+  split: {
+    name: 'Залп', cost: 100, range: 120, damage: 14, fireRate: 0.6,
+    bulletSpeed: 460, splash: 0, arrows: 3, color: '#3fbf9a',
+    desc: 'Стреляет стрелами сразу в несколько врагов',
+    tracks: {
+      damage: { label: 'Урон', levels: [
+        { cost: 60, damage: 18 }, { cost: 90, damage: 23 }, { cost: 140, damage: 30 }
+      ] },
+      arrows: { label: 'Стрелы', levels: [
+        { cost: 70, arrows: 4 }, { cost: 110, arrows: 5 }, { cost: 160, arrows: 7 }
+      ] }
+    }
+  },
+  frost: {
+    name: 'Ледник', cost: 70, range: 75, damage: 0, fireRate: 0,
+    bulletSpeed: 0, splash: 0, color: '#8fdcf7',
+    slow: 0.5, // множитель скорости врагов в радиусе (0.5 = вдвое медленнее)
+    desc: 'Замедляет всех врагов вокруг',
+    tracks: {
+      range: { label: 'Радиус', levels: [
+        { cost: 50, range: 90 }, { cost: 75, range: 105 }, { cost: 110, range: 120 }
+      ] },
+      slow: { label: 'Сила замедления', levels: [
+        { cost: 60, slow: 0.45 }, { cost: 90, slow: 0.41 }, { cost: 130, slow: 0.37 }
+      ] }
+    }
+  },
+  tesla: {
+    name: 'Тесла', cost: 120, range: 115, damage: 45, fireRate: 0.8,
+    bulletSpeed: 0, splash: 0, color: '#c9a0ff',
+    chain: 2,          // сколько раз молния отскакивает
+    chainRange: 90,    // как далеко может отскочить
+    chainFalloff: 0.8, // каждый отскок бьёт на 20% слабее
+    desc: 'Молния бьёт цель и отскакивает в ближайших',
+    tracks: {
+      damage: { label: 'Урон', levels: [
+        { cost: 70, damage: 58 }, { cost: 110, damage: 72 }, { cost: 160, damage: 90 }
+      ] },
+      chain: { label: 'Отскоки', levels: [
+        { cost: 80, chain: 3 }, { cost: 120, chain: 4 }, { cost: 170, chain: 5 }
+      ] }
+    }
+  },
+  // Прототип: Acid Spray (Alchemist). Снятие брони = прямое усиление получаемого урона.
+  acid: {
+    name: 'Кислота', cost: 100, range: 85, damage: 0, fireRate: 0,
+    bulletSpeed: 0, splash: 0, color: '#9bd13b',
+    amp: 0.25,  // враги в луже получают +25% урона от всех источников (не суммируется)
+    dps: 6,     // урон кислоты в секунду каждому врагу в луже
+    desc: 'Лужа: враги получают больше урона и горят',
+    tracks: {
+      amp: { label: 'Разъедание', levels: [
+        { cost: 70, amp: 0.32, dps: 8 }, { cost: 110, amp: 0.40, dps: 10 }, { cost: 160, amp: 0.48, dps: 12 }
+      ] },
+      range: { label: 'Размер лужи', levels: [
+        { cost: 60, range: 98 }, { cost: 90, range: 110 }, { cost: 130, range: 122 }
+      ] }
+    }
+  },
+  // Прототип: Bloodlust (Ogre Magi). Аура скорости атаки для соседних башен.
+  bloodlust: {
+    name: 'Жажда крови', cost: 100, range: 100, damage: 0, fireRate: 0,
+    bulletSpeed: 0, splash: 0, color: '#e0413a',
+    haste: 0.3,  // башни в радиусе атакуют на 30% быстрее (не суммируется)
+    desc: 'Башни рядом атакуют быстрее',
+    tracks: {
+      haste: { label: 'Ярость', levels: [
+        { cost: 70, haste: 0.36 }, { cost: 110, haste: 0.42 }, { cost: 160, haste: 0.5 }
+      ] },
+      range: { label: 'Радиус', levels: [
+        { cost: 50, range: 115 }, { cost: 80, range: 130 }, { cost: 120, range: 145 }
+      ] }
+    }
+  },
+  // Прототип: Fatal Bonds (Warlock). Аура: все враги в радиусе связаны между собой.
+  bonds: {
+    name: 'Узы', cost: 110, range: 85, damage: 0, fireRate: 0,
+    bulletSpeed: 0, splash: 0, color: '#a37be0',
+    share: 0.12, // 12% урона по связанному врагу получает каждый другой связанный враг
+    links: 5,    // сколько врагов связывается (самые продвинувшиеся по пути)
+    desc: 'Связывает до 5 врагов: они делят часть урона',
+    tracks: {
+      share: { label: 'Сила уз', levels: [
+        { cost: 80, share: 0.13 }, { cost: 120, share: 0.14 }, { cost: 170, share: 0.15 }
+      ] },
+      // больше 6 целей — перебор (проверено симуляцией), поэтому дальше растёт радиус
+      links: { label: 'Охват', levels: [
+        { cost: 60, links: 6 }, { cost: 90, range: 95 }, { cost: 130, range: 105 }
+      ] }
+    }
+  },
+  // Прототип: Pulse Nova (Leshrac). Импульс по всем врагам вокруг.
+  nova: {
+    name: 'Нова', cost: 130, range: 100, damage: 15, fireRate: 0.9,
+    bulletSpeed: 0, splash: 0, color: '#6ec6ff',
+    pulse: true,
+    desc: 'Частые импульсы бьют всех врагов вокруг',
+    tracks: {
+      damage: { label: 'Урон', levels: [
+        { cost: 80, damage: 19 }, { cost: 120, damage: 24 }, { cost: 170, damage: 30 }
+      ] },
+      range: { label: 'Радиус', levels: [
+        { cost: 60, range: 110 }, { cost: 90, range: 120 }, { cost: 130, range: 130 }
+      ] }
+    }
+  }
+};
+
+// Как показывать параметры в панели башни
+const pct = v => Math.round(v * 100) + '%';
+const STAT_FMT = {
+  damage:   ['Урон', v => Math.round(v * 10) / 10],
+  fireRate: ['Перезарядка', v => v.toFixed(2) + ' с'],
+  range:    ['Радиус', v => v],
+  splash:   ['Радиус взрыва', v => v],
+  arrows:   ['Стрелы', v => v],
+  chain:    ['Отскоки', v => v],
+  slow:     ['Замедление', v => pct(1 - v)],
+  amp:      ['Усиление урона', v => '+' + pct(v)],
+  dps:      ['Урон в секунду', v => v],
+  haste:    ['Ускорение атаки', v => '+' + pct(v)],
+  share:    ['Доля урона', v => pct(v)],
+  links:    ['Цели', v => v]
+};
+const SHOW_STATS = {
+  basic: ['damage', 'fireRate', 'range'],
+  split: ['damage', 'arrows', 'fireRate', 'range'],
+  frost: ['slow', 'range'],
+  tesla: ['damage', 'chain', 'fireRate', 'range'],
+  acid: ['amp', 'dps', 'range'],
+  bloodlust: ['haste', 'range'],
+  bonds: ['share', 'links', 'range'],
+  nova: ['damage', 'fireRate', 'range']
+};
+
+// ================== КАРТА ==================
+// Две стороны: светлая (низ-слева, там Древний, которого защищаем)
+// и тёмная (верх-справа, оттуда идут враги). Между ними — река по диагонали.
+// Путь задаётся опорными точками в пикселях и сглаживается в плавную кривую.
+const PATH_CTRL = [
+  [845, 62], [722, 64], [642, 104], [606, 190], [652, 280], [636, 372],
+  [540, 420], [432, 394], [392, 302], [340, 206], [246, 160], [152, 194],
+  [112, 290], [150, 372], [98, 420], [58, 420]
+];
+const ANCIENT = { x: 52, y: 418 };
+const SPAWN = { x: 790, y: 62 };
+const ROAD_HALF = 17;      // половина ширины дороги (для отрисовки)
+const ROAD_BLOCK = 30;     // ближе этого к центру дороги строить нельзя
+
+// Сглаживание опорных точек (Catmull-Rom) в плотную ломаную
+function smoothPath(pts, steps) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || pts[i + 1];
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push({ x: f(p0[0], p1[0], p2[0], p3[0]), y: f(p0[1], p1[1], p2[1], p3[1]) });
+    }
+  }
+  const last = pts[pts.length - 1];
+  out.push({ x: last[0], y: last[1] });
+  return out;
+}
+const PATH = smoothPath(PATH_CTRL, 14);
+
+function distToPath(x, y) {
+  let best = Infinity;
+  for (const p of PATH) { const d = Math.hypot(p.x - x, p.y - y); if (d < best) best = d; }
+  return best;
+}
+
+// Детерминированный «случай» — карта всегда одинаковая
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+function hash2(c, r) { const s = Math.sin(c * 127.1 + r * 311.7) * 43758.5453; return s - Math.floor(s); }
+
+// Сторона карты: true — светлая (ниже реки)
+const RIVER_K = H / W;
+const isRadiant = (x, y) => y > x * RIVER_K;
+
+// Клетки, где строить нельзя: дорога, деревья, Древний
+const roadCells = new Set();
+const treeCells = new Set();
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) {
+    const x = c * TILE + TILE / 2, y = r * TILE + TILE / 2;
+    const d = distToPath(x, y);
+    if (d < ROAD_BLOCK) roadCells.add(c + ',' + r);
+    else if (Math.hypot(x - ANCIENT.x, y - ANCIENT.y) < 50) roadCells.add(c + ',' + r);
+    else if (d > 66 && hash2(c, r) < 0.34) treeCells.add(c + ',' + r);
+  }
+}
+
+// ================== СОСТОЯНИЕ ==================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let money, lives, wave, enemies, towers, bullets, explosions, bolts, pulses, bondGroups, particles;
+let spawnQueue, spawnTimer, spawnInterval = 0.8, waveActive, gameState; // 'playing' | 'won' | 'lost'
+let selectedType = 'basic';
+let selectedTower = null;
+let autoStart = false, autoTimer = 0;
+let gameSpeed = 1;
+let godMode = false;
+let ancientHit = 0;
+let mouse = { x: -1, y: -1 };
+
+function resetGame() {
+  money = START_MONEY; lives = 20; wave = 0;
+  enemies = []; towers = []; bullets = []; explosions = []; bolts = []; pulses = []; bondGroups = []; particles = [];
+  spawnQueue = []; spawnTimer = 0; waveActive = false;
+  gameState = 'playing';
+  selectedTower = null;
+  updateHud(true);
+}
+
+// ================== ВОЛНЫ ==================
+// Главный рост — число врагов, здоровье растёт медленно
+function waveConfig(n) {
+  return {
+    count: 8 + (n - 1) * 5,
+    hp: Math.round(30 * Math.pow(1.12, n - 1)),
+    speed: Math.min(110, 55 + n * 3),
+    reward: 3,
+    interval: Math.max(0.15, 0.8 - (n - 1) * 0.05) // секунд между врагами
+  };
+}
+
+function startWave() {
+  if (waveActive || gameState !== 'playing') return;
+  wave++;
+  waveActive = true;
+  const cfg = waveConfig(wave);
+  spawnInterval = cfg.interval;
+  for (let i = 0; i < cfg.count; i++) spawnQueue.push(cfg);
+  spawnTimer = 0;
+  updateHud(true);
+}
+
+function spawnEnemy(cfg) {
+  enemies.push({
+    x: PATH[0].x, y: PATH[0].y, dir: Math.PI,
+    hp: cfg.hp, maxHp: cfg.hp,
+    speed: cfg.speed, reward: cfg.reward,
+    r: 9 + Math.min(3, wave / 10), // поздние враги чуть крупнее
+    target: 1,        // индекс следующей точки пути
+    progress: 0,      // пройденная дистанция (для выбора цели)
+    slow: 1,          // множитель скорости от ледников
+    amp: 0,           // усиление получаемого урона от кислоты
+    bond: null,       // группа уз, в которой состоит враг
+    hit: 0,           // вспышка при попадании
+    seed: Math.random() * 10,
+    dead: false
+  });
+}
+
+// shared = true — урон пришёл по узам, дальше его не передаём (иначе бесконечная цепочка)
+function damageEnemy(e, amount, shared = false) {
+  if (e.dead) return;
+  e.hp -= amount * (1 + e.amp); // кислота усиливает весь входящий урон
+  if (amount >= 2) e.hit = 0.08;
+  if (e.hp <= 0) {
+    e.dead = true; money += e.reward;
+    burst(e.x, e.y, '#c4553f', 7, 70);
+  }
+  if (!shared && e.bond) {
+    for (const o of e.bond.members) {
+      if (o !== e && !o.dead) { damageEnemy(o, amount * e.bond.share, true); o.bondFlash = 0.15; }
+    }
+  }
+}
+
+// Частицы (искры, осколки)
+function burst(x, y, color, n, speed) {
+  if (particles.length > 350) return;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random() * 0.6);
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.35 + Math.random() * 0.25, color, size: 1.5 + Math.random() * 1.8 });
+  }
+}
+
+// Нова: импульс по всем врагам в радиусе
+function firePulse(t, type) {
+  for (const e of enemies) {
+    if (Math.hypot(e.x - t.x, e.y - t.y) <= type.range) damageEnemy(e, type.damage);
+  }
+  pulses.push({ x: t.x, y: t.y, r: type.range, t: 0 });
+  t.flash = 1;
+}
+
+// Молния: бьёт цель мгновенно, затем прыгает к ближайшему ещё не задетому врагу
+function fireLightning(t, type, first) {
+  const hits = [first];
+  const points = [{ x: t.x, y: t.y - 8 }, { x: first.x, y: first.y }];
+  let dmg = type.damage;
+  damageEnemy(first, dmg);
+  let cur = first;
+  for (let i = 0; i < type.chain; i++) {
+    let next = null, nextDist = type.chainRange;
+    for (const e of enemies) {
+      if (e.dead || hits.includes(e)) continue;
+      const d = Math.hypot(e.x - cur.x, e.y - cur.y);
+      if (d <= nextDist) { next = e; nextDist = d; }
+    }
+    if (!next) break;
+    dmg *= type.chainFalloff;
+    damageEnemy(next, dmg);
+    hits.push(next);
+    points.push({ x: next.x, y: next.y });
+    cur = next;
+  }
+  for (const p of points.slice(1)) burst(p.x, p.y, '#d9c4ff', 2, 60);
+  bolts.push({ points: jaggedPath(points), t: 0 });
+  t.flash = 1;
+}
+
+// Превращает ломаную в «зубчатую» линию, похожую на молнию
+function jaggedPath(points) {
+  const out = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const segs = 5;
+    for (let s = 1; s < segs; s++) {
+      const k = s / segs;
+      out.push({ x: a.x + (b.x - a.x) * k + (Math.random() - 0.5) * 12,
+                 y: a.y + (b.y - a.y) * k + (Math.random() - 0.5) * 12 });
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+// ================== ОБНОВЛЕНИЕ ==================
+function update(dt) {
+  if (gameState !== 'playing') return;
+
+  // Автостарт: пауза между волнами, затем запуск следующей
+  if (autoStart && !waveActive && autoTimer > 0) {
+    autoTimer -= dt;
+    if (autoTimer <= 0) startWave();
+  }
+
+  // Спавн врагов
+  if (spawnQueue.length > 0) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEnemy(spawnQueue.shift());
+      spawnTimer = spawnInterval;
+    }
+  }
+
+  // Замедление: каждый враг берёт самое сильное замедление из ледников рядом (не суммируется)
+  for (const e of enemies) { e.slow = 1; e.amp = 0; }
+  for (const t of towers) {
+    const type = t.stats;
+    if (!type.slow) continue;
+    for (const e of enemies) {
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= type.range) e.slow = Math.min(e.slow, type.slow);
+    }
+  }
+
+  // Узы: башня связывает до links врагов в зоне (самых продвинувшихся по пути).
+  // Враг состоит максимум в одной группе (связи не суммируются).
+  bondGroups = [];
+  for (const e of enemies) e.bond = null;
+  for (const t of towers) {
+    if (!t.stats.share) continue;
+    const g = { x: t.x, y: t.y, share: t.stats.share, members: [] };
+    const inZone = enemies.filter(e => !e.bond && !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= t.stats.range)
+      .sort((a, b) => b.progress - a.progress).slice(0, t.stats.links);
+    for (const e of inZone) { e.bond = g; g.members.push(e); }
+    bondGroups.push(g);
+  }
+
+  // Кислотные лужи: сначала помечаем усиление урона (берётся самое сильное), затем жжём
+  const acidTowers = towers.filter(t => t.stats.amp);
+  for (const t of acidTowers) {
+    for (const e of enemies) {
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.stats.range) e.amp = Math.max(e.amp, t.stats.amp);
+    }
+  }
+  for (const t of acidTowers) {
+    for (const e of enemies) {
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.stats.range) damageEnemy(e, t.stats.dps * dt);
+    }
+  }
+
+  // Движение врагов
+  for (const e of enemies) {
+    let move = e.speed * e.slow * dt;
+    while (move > 0 && e.target < PATH.length) {
+      const t = PATH[e.target];
+      const dx = t.x - e.x, dy = t.y - e.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.01) e.dir = Math.atan2(dy, dx);
+      if (dist <= move) {
+        e.x = t.x; e.y = t.y; move -= dist; e.progress += dist; e.target++;
+      } else {
+        e.x += dx / dist * move; e.y += dy / dist * move; e.progress += move; move = 0;
+      }
+    }
+    if (e.hit > 0) e.hit -= dt;
+    if (e.bondFlash > 0) e.bondFlash -= dt;
+    if (e.target >= PATH.length && !e.dead) {
+      e.dead = true;
+      ancientHit = 0.4;
+      burst(ANCIENT.x, ANCIENT.y, '#ff6b5a', 5, 60);
+      if (!godMode) {           // в тестовом режиме жизни не отнимаются
+        lives--;
+        bumpChip('livesChip');
+        if (lives <= 0) { lives = 0; gameState = 'lost'; }
+      }
+    }
+  }
+
+  // Жажда крови: ускоряет атаку башен рядом (несколько аур не суммируются)
+  for (const t of towers) t.haste = 0;
+  for (const b of towers) {
+    if (!b.stats.haste) continue;
+    for (const t of towers) {
+      if (t !== b && Math.hypot(t.x - b.x, t.y - b.y) <= b.stats.range) t.haste = Math.max(t.haste, b.stats.haste);
+    }
+  }
+
+  // Башни атакуют
+  for (const t of towers) {
+    if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 6);
+    if (t.flash > 0) t.flash = Math.max(0, t.flash - dt * 3);
+    const type = t.stats;
+    if (!type.fireRate) continue; // ауры (ледник, кислота, жажда крови, узы) не атакуют
+    t.cooldown -= dt * (1 + t.haste);
+    // цель — враг в радиусе, прошедший дальше всех
+    let best = null;
+    for (const e of enemies) {
+      if (e.dead) continue;
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= type.range && (!best || e.progress > best.progress)) best = e;
+    }
+    if (!best) continue;
+    t.angle = Math.atan2(best.y - t.y, best.x - t.x);
+    if (t.cooldown > 0) continue;
+    if (type.pulse) {
+      firePulse(t, type);
+    } else if (type.chain) {
+      fireLightning(t, type, best);
+    } else if (type.arrows) {
+      // Залп: стрелы в главную цель и в самых продвинувшихся остальных врагов в радиусе
+      const targets = enemies.filter(e => !e.dead && e !== best && Math.hypot(e.x - t.x, e.y - t.y) <= type.range)
+        .sort((a, b) => b.progress - a.progress).slice(0, type.arrows - 1);
+      for (const e of [best, ...targets]) {
+        const a = Math.atan2(e.y - t.y, e.x - t.x);
+        bullets.push({ x: t.x + Math.cos(a) * 12, y: t.y + Math.sin(a) * 12, target: e, tx: e.x, ty: e.y,
+                       damage: type.damage, speed: type.bulletSpeed, splash: 0, arrow: true });
+      }
+      t.recoil = 1;
+    } else {
+      const d0 = Math.hypot(best.x - t.x, best.y - t.y);
+      bullets.push({
+        x: t.x + Math.cos(t.angle) * 14, y: t.y + Math.sin(t.angle) * 14,
+        target: best, tx: best.x, ty: best.y, d0: Math.max(d0, 1), sx: t.x, sy: t.y,
+        damage: type.damage, speed: type.bulletSpeed, splash: type.splash
+      });
+      t.recoil = 1;
+    }
+    t.cooldown = type.fireRate;
+  }
+
+  // Снаряды летят к цели
+  for (const b of bullets) {
+    const e = b.target;
+    if (!e.dead) { b.tx = e.x; b.ty = e.y; }
+    else if (!b.splash) { b.done = true; continue; } // обычный снаряд пропадает, мортира долетает до точки
+    const dx = b.tx - b.x, dy = b.ty - b.y;
+    const dist = Math.hypot(dx, dy);
+    const step = b.speed * dt;
+    b.px = b.x; b.py = b.y;
+    if (dist <= step) {
+      b.done = true;
+      if (b.splash) {
+        for (const other of enemies) {
+          if (Math.hypot(other.x - b.tx, other.y - b.ty) <= b.splash) damageEnemy(other, b.damage);
+        }
+        explosions.push({ x: b.tx, y: b.ty, r: b.splash, t: 0 });
+        burst(b.tx, b.ty, '#ffb35c', 8, 110);
+      } else {
+        damageEnemy(e, b.damage);
+        burst(b.tx, b.ty, b.arrow ? '#9ff0d4' : '#ffe7a0', 2, 50);
+      }
+    } else {
+      b.x += dx / dist * step; b.y += dy / dist * step;
+    }
+  }
+
+  // Анимации эффектов
+  for (const ex of explosions) ex.t += dt;
+  explosions = explosions.filter(ex => ex.t < 0.35);
+  for (const bo of bolts) bo.t += dt;
+  bolts = bolts.filter(bo => bo.t < 0.15);
+  for (const p of pulses) p.t += dt;
+  pulses = pulses.filter(p => p.t < 0.4);
+  for (const p of particles) {
+    p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9;
+  }
+  particles = particles.filter(p => p.life < p.max);
+  if (ancientHit > 0) ancientHit -= dt;
+
+  enemies = enemies.filter(e => !e.dead);
+  bullets = bullets.filter(b => !b.done);
+
+  // Конец волны
+  if (waveActive && spawnQueue.length === 0 && enemies.length === 0 && gameState === 'playing') {
+    waveActive = false;
+    money += 20; // бонус за волну
+    if (wave >= TOTAL_WAVES) gameState = 'won';
+    else if (autoStart) autoTimer = AUTO_DELAY; // автостарт следующей волны
+  }
+}
+
+// ================== ФОН КАРТЫ (рисуется один раз) ==================
+const BG_SCALE = 2;
+const bg = document.createElement('canvas');
+bg.width = W * BG_SCALE; bg.height = H * BG_SCALE;
+
+function buildBackground() {
+  const g = bg.getContext('2d');
+  g.scale(BG_SCALE, BG_SCALE);
+  const rand = rng(7);
+
+  // Две стороны: светлая (трава) и тёмная (выжженная земля)
+  g.fillStyle = '#3d5a35'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#3a3240';
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H); g.closePath(); g.fill();
+
+  // Мягкая фактура
+  for (let i = 0; i < 900; i++) {
+    const x = rand() * W, y = rand() * H, rad = 2 + rand() * 7;
+    const rad_ = isRadiant(x, y);
+    g.fillStyle = rad_
+      ? (rand() < 0.5 ? 'rgba(90,130,70,0.10)' : 'rgba(30,50,25,0.10)')
+      : (rand() < 0.5 ? 'rgba(90,60,80,0.10)' : 'rgba(25,18,30,0.12)');
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+  }
+
+  // Река по диагонали
+  const riverPts = [];
+  for (let i = -2; i <= 42; i++) {
+    const x = i * 20, y = x * RIVER_K + Math.sin(i * 0.55) * 9;
+    riverPts.push([x, y]);
+  }
+  const strokeRiver = (w, color) => {
+    g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); riverPts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  };
+  strokeRiver(58, 'rgba(20,30,35,0.35)');
+  strokeRiver(48, '#2b5f73');
+  strokeRiver(32, '#33738a');
+  g.setLineDash([10, 22]); strokeRiver(2, 'rgba(200,235,255,0.25)'); g.setLineDash([]);
+
+  // Тонкая сетка клеток, где можно строить
+  g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 1;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const key = c + ',' + r;
+    if (roadCells.has(key) || treeCells.has(key)) continue;
+    g.strokeRect(c * TILE + 0.5, r * TILE + 0.5, TILE - 1, TILE - 1);
+  }
+
+  // Дорога: тень, обочина, полотно, светлая середина
+  const strokePath = (w, color) => {
+    g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); PATH.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+  };
+  strokePath(ROAD_HALF * 2 + 8, 'rgba(0,0,0,0.25)');
+  strokePath(ROAD_HALF * 2 + 4, '#5b4a37');
+  strokePath(ROAD_HALF * 2 - 2, '#8a7354');
+  strokePath(ROAD_HALF, 'rgba(160,138,104,0.35)');
+  // камешки на дороге
+  for (let i = 0; i < PATH.length; i += 3) {
+    const p = PATH[i];
+    const ox = (rand() - 0.5) * ROAD_HALF * 1.6, oy = (rand() - 0.5) * ROAD_HALF * 1.6;
+    g.fillStyle = 'rgba(60,48,36,0.35)';
+    g.beginPath(); g.arc(p.x + ox, p.y + oy, 1 + rand() * 1.6, 0, Math.PI * 2); g.fill();
+  }
+
+  // Деревья
+  for (const key of treeCells) {
+    const [c, r] = key.split(',').map(Number);
+    const cx = c * TILE + TILE / 2, cy = r * TILE + TILE / 2;
+    const light = isRadiant(cx, cy);
+    const n = 2 + Math.floor(hash2(r, c) * 2);
+    for (let i = 0; i < n; i++) {
+      const x = cx + (hash2(c + i, r * 3) - 0.5) * 18, y = cy + (hash2(c * 2, r + i) - 0.5) * 16;
+      const s = 9 + hash2(c + i * 7, r + 1) * 5;
+      g.fillStyle = 'rgba(0,0,0,0.28)';
+      g.beginPath(); g.ellipse(x + 3, y + 5, s, s * 0.6, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = light ? '#24452a' : '#2c2233';
+      g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill();
+      g.fillStyle = light ? '#33603a' : '#3e3048';
+      g.beginPath(); g.arc(x - s * 0.25, y - s * 0.3, s * 0.62, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  // Мелкие камни для разнообразия (не мешают строить)
+  for (let i = 0; i < 26; i++) {
+    const x = rand() * W, y = rand() * H;
+    if (distToPath(x, y) < 26) continue;
+    g.fillStyle = isRadiant(x, y) ? 'rgba(120,130,110,0.5)' : 'rgba(110,95,115,0.5)';
+    g.beginPath(); g.ellipse(x, y, 2.5 + rand() * 2.5, 1.8 + rand() * 1.5, rand() * 3, 0, Math.PI * 2); g.fill();
+  }
+
+  // Виньетка
+  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.35)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+
+// ================== ОТРИСОВКА ==================
+function circle(g, x, y, r, fill, stroke, lw) {
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); }
+}
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
+function drawRange(x, y, range, color = '255,255,255') {
+  ctx.beginPath(); ctx.arc(x, y, range, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(${color},0.07)`; ctx.fill();
+  ctx.strokeStyle = `rgba(${color},0.45)`; ctx.lineWidth = 1.2; ctx.stroke();
+}
+
+// Каменная площадка под башней
+function towerBase(g, x, y, accent) {
+  roundRect(g, x - 15, y - 15, 30, 30, 8);
+  g.fillStyle = '#2b2e36'; g.fill();
+  roundRect(g, x - 15, y - 15, 30, 27, 8);
+  g.fillStyle = '#383c46'; g.fill();
+  g.strokeStyle = accent; g.globalAlpha = 0.5; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1;
+}
+
+// Ауры рисуются отдельно, под башнями и врагами
+function drawAura(t, now) {
+  const s = t.stats, x = t.x, y = t.y;
+  if (t.type === 'frost') {
+    const p = 0.5 + 0.5 * Math.sin(now * 2 + t.c);
+    circle(ctx, x, y, s.range, `rgba(143,220,247,${0.06 + 0.04 * p})`, 'rgba(143,220,247,0.3)', 1);
+    for (let i = 0; i < 6; i++) { // снежинки по кругу
+      const a = now * 0.4 + i * Math.PI / 3, d = s.range * (0.55 + 0.3 * Math.sin(now + i));
+      circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, 1.4, 'rgba(220,245,255,0.6)');
+    }
+  } else if (t.type === 'acid') {
+    circle(ctx, x, y, s.range, 'rgba(140,200,40,0.13)', 'rgba(155,209,59,0.4)', 1.2);
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.4 + t.c, d = s.range * (0.25 + ((i * 37) % 60) / 100);
+      const ph = (now * 0.8 + i * 0.37) % 1; // пузырь растёт и лопается
+      circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + ph * 4, null, `rgba(190,240,90,${0.7 * (1 - ph)})`, 1.3);
+    }
+  } else if (t.type === 'bonds') {
+    circle(ctx, x, y, s.range, 'rgba(163,123,224,0.07)');
+    ctx.setLineDash([3, 6]); ctx.lineDashOffset = -now * 8;
+    circle(ctx, x, y, s.range, null, 'rgba(180,140,240,0.45)', 1.3);
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  } else if (t.type === 'bloodlust') {
+    ctx.setLineDash([6, 8]); ctx.lineDashOffset = now * 6;
+    circle(ctx, x, y, s.range, 'rgba(224,65,58,0.04)', 'rgba(224,65,58,0.35)', 1.2);
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
+}
+
+// Тело башни. g — куда рисовать (поле или иконка), now — время для анимаций
+function drawTowerBody(t, g, now) {
+  const type = t.stats || TOWER_TYPES[t.type];
+  const x = t.x, y = t.y, a = t.angle || 0, rec = (t.recoil || 0) * 3, fl = t.flash || 0;
+  towerBase(g, x, y, type.color);
+  const top = y - 2; // верх площадки чуть выше центра
+
+  if (t.type === 'basic') {
+    g.save(); g.translate(x, top); g.rotate(a);
+    roundRect(g, 2 - rec, -3, 15, 6, 2); g.fillStyle = '#1e2127'; g.fill();
+    g.fillStyle = '#ffe7a0'; g.globalAlpha = (t.recoil || 0) * 0.9; g.fillRect(16 - rec, -2, 3, 4); g.globalAlpha = 1;
+    g.restore();
+    circle(g, x, top, 8, type.color, '#5e6e8c', 1.5);
+    circle(g, x - 2, top - 2, 2.5, 'rgba(255,255,255,0.35)');
+  } else if (t.type === 'split') {
+    // три наконечника веером + чешуйчатый «глаз» Медузы
+    g.save(); g.translate(x, top); g.rotate(a);
+    for (const off of [-0.5, 0, 0.5]) {
+      g.save(); g.rotate(off);
+      g.beginPath(); g.moveTo(17 - rec, 0); g.lineTo(9 - rec, -3); g.lineTo(9 - rec, 3); g.closePath();
+      g.fillStyle = '#d6fff0'; g.fill();
+      g.fillStyle = '#1f2a27'; g.fillRect(3 - rec, -1.2, 7, 2.4);
+      g.restore();
+    }
+    g.restore();
+    circle(g, x, top, 8.5, type.color, '#1f6b55', 1.5);
+    g.beginPath(); g.ellipse(x, top, 4.5, 2.4, 0, 0, Math.PI * 2); g.fillStyle = '#f3e27a'; g.fill();
+    g.fillStyle = '#1b231f'; g.fillRect(x - 0.8, top - 2.2, 1.6, 4.4);
+    circle(g, x - 3, top - 3.5, 1.8, 'rgba(255,255,255,0.35)');
+  } else if (t.type === 'frost') {
+    const bob = Math.sin(now * 2 + (t.c || 0)) * 1.5;
+    const cy = top - 3 + bob;
+    g.beginPath(); g.moveTo(x, cy - 14); g.lineTo(x + 9, cy); g.lineTo(x, cy + 10); g.lineTo(x - 9, cy); g.closePath();
+    g.fillStyle = '#5cb8dc'; g.fill();
+    g.beginPath(); g.moveTo(x, cy - 14); g.lineTo(x, cy + 10); g.lineTo(x - 9, cy); g.closePath();
+    g.fillStyle = type.color; g.fill();
+    g.strokeStyle = '#d8f4ff'; g.lineWidth = 1; g.stroke();
+    circle(g, x - 2.5, cy - 4, 1.5, 'rgba(255,255,255,0.9)');
+  } else if (t.type === 'tesla') {
+    const charge = type.fireRate ? Math.max(0, Math.min(1, 1 - (t.cooldown || 0) / type.fireRate)) : 1;
+    g.fillStyle = '#4a3f63'; g.fillRect(x - 3, top - 4, 6, 10);
+    for (let i = 0; i < 3; i++) {
+      g.beginPath(); g.ellipse(x, top + 4 - i * 4, 8 - i, 2.5, 0, 0, Math.PI * 2);
+      g.strokeStyle = '#b48b5a'; g.lineWidth = 1.6; g.stroke();
+    }
+    const glow = 0.35 + 0.65 * Math.max(charge, fl);
+    circle(g, x, top - 9, 9, `rgba(201,160,255,${0.18 * glow})`);
+    circle(g, x, top - 9, 5, type.color, '#f3e8ff', 1);
+    circle(g, x - 1.5, top - 10.5, 1.6, `rgba(255,255,255,${0.5 + 0.5 * glow})`);
+  } else if (t.type === 'acid') {
+    circle(g, x, top + 3, 9, '#2f3a25');
+    g.fillStyle = '#2f3a25'; g.fillRect(x - 3.5, top - 11, 7, 9);
+    g.save(); g.beginPath(); g.arc(x, top + 3, 8, 0, Math.PI * 2); g.clip();
+    const lvl = top + 1 + Math.sin(now * 2 + (t.c || 0)) * 1;
+    g.fillStyle = type.color; g.fillRect(x - 9, lvl, 18, 12);
+    g.restore();
+    circle(g, x, top + 3, 8, null, '#c6ef7a', 1.2);
+    g.strokeStyle = '#c6ef7a'; g.lineWidth = 1.2; g.strokeRect(x - 3, top - 10, 6, 6);
+    circle(g, x + 2, top + 5, 1.5, 'rgba(230,255,180,0.8)');
+  } else if (t.type === 'bloodlust') {
+    const p = 0.5 + 0.5 * Math.sin(now * 3 + (t.c || 0));
+    circle(g, x, top, 11, '#3d1f22', '#7a2c2a', 1.5);
+    circle(g, x, top, 13, null, `rgba(224,65,58,${0.25 + 0.3 * p})`, 1.5);
+    g.beginPath();
+    g.moveTo(x, top - 8);
+    g.bezierCurveTo(x + 6.5, top - 1, x + 6, top + 6, x, top + 6);
+    g.bezierCurveTo(x - 6, top + 6, x - 6.5, top - 1, x, top - 8);
+    g.fillStyle = type.color; g.fill();
+    circle(g, x - 2, top + 1, 1.6, 'rgba(255,220,220,0.7)');
+  } else if (t.type === 'bonds') {
+    g.beginPath();
+    g.moveTo(x - 9, top + 9); g.lineTo(x - 5, top - 13); g.lineTo(x, top - 16); g.lineTo(x + 5, top - 13); g.lineTo(x + 9, top + 9);
+    g.closePath(); g.fillStyle = '#2a2238'; g.fill();
+    g.strokeStyle = '#5b4880'; g.lineWidth = 1.2; g.stroke();
+    const p = 0.5 + 0.5 * Math.sin(now * 2.5 + (t.c || 0));
+    g.strokeStyle = `rgba(190,150,255,${0.55 + 0.45 * p})`; g.lineWidth = 1.6;
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x, top - 7 + i * 6, 3.2, 2.3, 0, 0, Math.PI * 2); g.stroke(); }
+  } else if (t.type === 'nova') {
+    const p = Math.max(fl, 0.3 + 0.2 * Math.sin(now * 3));
+    g.save(); g.translate(x, top); g.rotate(now * 0.8);
+    g.strokeStyle = `rgba(110,198,255,${0.5 + 0.5 * p})`; g.lineWidth = 1.6;
+    for (let i = 0; i < 8; i++) {
+      const ang = i * Math.PI / 4, r1 = 7, r2 = i % 2 ? 11 : 13;
+      g.beginPath(); g.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1); g.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2); g.stroke();
+    }
+    g.restore();
+    circle(g, x, top, 9 + p * 3, `rgba(110,198,255,${0.15 + 0.2 * p})`);
+    circle(g, x, top, 6, type.color, '#d6f0ff', 1);
+    circle(g, x - 1.5, top - 1.5, 2, '#fff');
+  }
+}
+
+function drawEnemy(e, now) {
+  const r = e.r, bob = Math.sin(now * 12 + e.seed) * 1.1;
+  const x = e.x, y = e.y + bob;
+  // тень
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(e.x + 1, e.y + r * 0.75, r * 0.9, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+  // тело
+  const slowed = e.slow < 1;
+  circle(ctx, x, y, r, slowed ? '#7d6fb5' : '#b8473a', slowed ? '#c4e9ff' : '#5e1f18', 2);
+  circle(ctx, x - r * 0.3, y - r * 0.35, r * 0.35, 'rgba(255,255,255,0.14)');
+  // «глаза» смотрят по направлению движения
+  for (const side of [-0.55, 0.55]) {
+    const ex = x + Math.cos(e.dir + side) * r * 0.5, ey = y + Math.sin(e.dir + side) * r * 0.5;
+    circle(ctx, ex, ey, 1.8, '#ffe3a8');
+  }
+  // вспышка при попадании
+  if (e.hit > 0) circle(ctx, x, y, r, `rgba(255,255,255,${e.hit / 0.08 * 0.6})`);
+  // статусы
+  if (e.amp > 0) circle(ctx, x, y, r + 3, null, 'rgba(155,209,59,0.85)', 1.6);
+  if (e.bondFlash > 0) circle(ctx, x, y, r + 5, null, `rgba(200,150,255,${e.bondFlash / 0.15})`, 2.5);
+  if (e.bond) circle(ctx, x, y - r - 2, 2.2, '#c39bff');
+  // полоска здоровья — только у раненых
+  if (e.hp < e.maxHp) {
+    const f = Math.max(0, e.hp / e.maxHp), bw = r * 2 + 4;
+    roundRect(ctx, x - bw / 2, y - r - 8, bw, 3.5, 1.7); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill();
+    roundRect(ctx, x - bw / 2, y - r - 8, bw * f, 3.5, 1.7);
+    ctx.fillStyle = f > 0.5 ? '#7ad36a' : f > 0.25 ? '#e8c14e' : '#e0574a'; ctx.fill();
+  }
+}
+
+// Портал врагов и Древний
+function drawSpawn(now) {
+  for (let i = 0; i < 3; i++) {
+    const rr = 14 + i * 6 + Math.sin(now * 3 + i) * 2;
+    ctx.beginPath(); ctx.arc(SPAWN.x, SPAWN.y, rr, now * (1 + i * 0.4), now * (1 + i * 0.4) + Math.PI * 1.3);
+    ctx.strokeStyle = `rgba(220,70,60,${0.55 - i * 0.15})`; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+  circle(ctx, SPAWN.x, SPAWN.y, 9, 'rgba(60,10,15,0.9)', 'rgba(255,90,70,0.8)', 1.5);
+}
+function drawAncient(now) {
+  const { x, y } = ANCIENT, hit = Math.max(0, ancientHit) / 0.4;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x + 2, y + 14, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+  // основание-шестиугольник
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 20, y + 4 + Math.sin(a) * 12); }
+  ctx.closePath(); ctx.fillStyle = '#4a5060'; ctx.fill(); ctx.strokeStyle = '#6d7586'; ctx.lineWidth = 1.5; ctx.stroke();
+  // кристалл
+  const glow = 0.6 + 0.4 * Math.sin(now * 2);
+  circle(ctx, x, y - 8, 20, hit > 0 ? `rgba(255,80,60,${0.35 * hit})` : `rgba(140,240,170,${0.12 * glow})`);
+  ctx.beginPath(); ctx.moveTo(x, y - 28); ctx.lineTo(x + 10, y - 8); ctx.lineTo(x, y + 4); ctx.lineTo(x - 10, y - 8); ctx.closePath();
+  ctx.fillStyle = hit > 0 ? '#ff9a8a' : '#8ef0b0'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y - 28); ctx.lineTo(x, y + 4); ctx.lineTo(x - 10, y - 8); ctx.closePath();
+  ctx.fillStyle = hit > 0 ? '#ffc4b8' : '#c6ffd8'; ctx.fill();
+}
+
+function draw() {
+  const now = performance.now() / 1000;
+  ctx.drawImage(bg, 0, 0, W, H);
+  drawSpawn(now);
+
+  // Ауры
+  for (const t of towers) drawAura(t, now);
+
+  // Предпросмотр постройки
+  const mc = Math.floor(mouse.x / TILE), mr = Math.floor(mouse.y / TILE);
+  if (gameState === 'playing' && mc >= 0 && mc < COLS && mr >= 0 && mr < ROWS) {
+    const cx = mc * TILE + TILE / 2, cy = mr * TILE + TILE / 2;
+    const existing = towers.find(t => t.c === mc && t.r === mr);
+    if (existing) {
+      if (existing !== selectedTower) drawRange(cx, cy, existing.stats.range);
+    } else {
+      const ok = canBuild(mc, mr);
+      roundRect(ctx, mc * TILE + 2, mr * TILE + 2, TILE - 4, TILE - 4, 6);
+      ctx.fillStyle = ok ? 'rgba(255,255,255,0.14)' : 'rgba(255,60,60,0.22)'; ctx.fill();
+      if (ok) {
+        drawRange(cx, cy, TOWER_TYPES[selectedType].range);
+        ctx.globalAlpha = 0.55;
+        drawTowerBody({ type: selectedType, x: cx, y: cy, angle: -Math.PI / 4, c: mc }, ctx, now);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // Свечение под башнями, ускоренными Жаждой крови
+  for (const t of towers) {
+    if (!t.haste) continue;
+    const glow = ctx.createRadialGradient(t.x, t.y, 6, t.x, t.y, 26);
+    glow.addColorStop(0, 'rgba(255,70,50,0.45)'); glow.addColorStop(1, 'rgba(255,70,50,0)');
+    ctx.fillStyle = glow; ctx.fillRect(t.x - 26, t.y - 26, 52, 52);
+  }
+
+  // Выбранная башня — радиус
+  if (selectedTower) drawRange(selectedTower.x, selectedTower.y, selectedTower.stats.range, '233,185,73');
+
+  // Башни: тень, тело, отметки прокачки
+  for (const t of towers) {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.ellipse(t.x + 3, t.y + 13, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
+    drawTowerBody(t, ctx, now);
+    const n = totalUpgrades(t);
+    for (let i = 0; i < n; i++) circle(ctx, t.x - (n - 1) * 3 + i * 6, t.y + 15, 2, '#e9b949', '#3a2c0c', 1);
+  }
+  if (selectedTower) {
+    roundRect(ctx, selectedTower.x - TILE / 2 + 1, selectedTower.y - TILE / 2 + 1, TILE - 2, TILE - 2, 9);
+    ctx.strokeStyle = '#e9b949'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // Узы — тонкие нити от башни к каждому связанному врагу
+  for (const g of bondGroups) {
+    const alive = g.members.filter(e => !e.dead && e.bond === g);
+    if (alive.length < 2) continue;
+    ctx.strokeStyle = 'rgba(180,140,240,0.3)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const e of alive) { ctx.moveTo(g.x, g.y - 6); ctx.lineTo(e.x, e.y); }
+    ctx.stroke();
+  }
+
+  // Враги
+  for (const e of enemies) drawEnemy(e, now);
+
+  // Древний поверх врагов, которые к нему подходят
+  drawAncient(now);
+
+  // Снаряды
+  for (const b of bullets) {
+    if (b.splash) {
+      // снаряд мортиры летит по дуге: тень на земле, сам снаряд выше
+      const p = 1 - Math.min(1, Math.hypot(b.tx - b.x, b.ty - b.y) / b.d0);
+      const h = Math.sin(p * Math.PI) * Math.min(40, b.d0 * 0.3);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
+      circle(ctx, b.x, b.y - h, 5, '#2a1d14', '#ffb35c', 1.2);
+    } else {
+      if (b.arrow) {
+        // стрела: тонкое древко по направлению полёта
+        const a = Math.atan2(b.ty - b.y, b.tx - b.x);
+        ctx.strokeStyle = 'rgba(160,255,220,0.35)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * 14, b.y - Math.sin(a) * 14); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = '#e6fff6'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(b.x - Math.cos(a) * 8, b.y - Math.sin(a) * 8); ctx.lineTo(b.x, b.y); ctx.stroke();
+        continue;
+      }
+      if (b.px !== undefined) {
+        ctx.strokeStyle = 'rgba(255,225,140,0.5)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(b.x - (b.x - b.px) * 2.5, b.y - (b.y - b.py) * 2.5); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      circle(ctx, b.x, b.y, 2.6, '#fff1c4');
+    }
+  }
+
+  // Взрывы
+  for (const ex of explosions) {
+    const k = ex.t / 0.35;
+    circle(ctx, ex.x, ex.y, ex.r * (0.35 + 0.65 * k), `rgba(255,150,60,${0.35 * (1 - k)})`, `rgba(255,210,140,${0.8 * (1 - k)})`, 2.5 * (1 - k) + 0.5);
+    circle(ctx, ex.x, ex.y, ex.r * 0.3 * (1 - k), `rgba(255,240,200,${0.7 * (1 - k)})`);
+  }
+
+  // Импульсы Новы — расширяющееся кольцо
+  for (const p of pulses) {
+    const k = p.t / 0.4;
+    circle(ctx, p.x, p.y, p.r * (0.25 + 0.75 * k), `rgba(110,198,255,${0.12 * (1 - k)})`, `rgba(190,232,255,${1 - k})`, 3.5 * (1 - k) + 0.5);
+  }
+
+  // Молнии
+  for (const bo of bolts) {
+    const alpha = 1 - bo.t / 0.15;
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    bo.points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.strokeStyle = `rgba(180,140,255,${0.45 * alpha})`; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+
+  // Частицы
+  for (const p of particles) {
+    ctx.globalAlpha = 1 - p.life / p.max;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // Экран конца игры
+  if (gameState !== 'playing') {
+    ctx.fillStyle = 'rgba(8,9,12,0.6)';
+    ctx.fillRect(0, 0, W, H);
+    roundRect(ctx, W / 2 - 170, H / 2 - 70, 340, 130, 16);
+    ctx.fillStyle = '#16191f'; ctx.fill();
+    ctx.strokeStyle = gameState === 'won' ? '#e9b949' : '#d9534f'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = gameState === 'won' ? '#e9b949' : '#e6e2d8';
+    ctx.font = 'bold 34px Segoe UI, system-ui';
+    ctx.fillText(gameState === 'won' ? 'Победа!' : 'Древний пал', W / 2, H / 2 - 12);
+    ctx.fillStyle = '#8b8f99'; ctx.font = '15px Segoe UI, system-ui';
+    ctx.fillText(gameState === 'won' ? `Все ${TOTAL_WAVES} волн отбиты` : `Продержались до волны ${wave}`, W / 2, H / 2 + 16);
+    ctx.fillText('Кликни, чтобы сыграть снова', W / 2, H / 2 + 40);
+  }
+}
+
+// ================== ВВОД ==================
+function canBuild(c, r) {
+  const key = c + ',' + r;
+  return !roadCells.has(key) && !treeCells.has(key) && !towers.some(t => t.c === c && t.r === r)
+    && money >= TOWER_TYPES[selectedType].cost;
+}
+
+// Экранные координаты → координаты поля (с учётом масштаба)
+function updateMouse(e) {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - rect.left) * W / rect.width;
+  mouse.y = (e.clientY - rect.top) * H / rect.height;
+}
+canvas.addEventListener('mousemove', updateMouse);
+canvas.addEventListener('mouseleave', () => { mouse.x = mouse.y = -1; });
+
+canvas.addEventListener('click', e => {
+  updateMouse(e);
+  if (gameState !== 'playing') { resetGame(); return; }
+  const c = Math.floor(mouse.x / TILE), r = Math.floor(mouse.y / TILE);
+  // клик по своей башне — показать её в панели справа
+  const clicked = towers.find(t => t.c === c && t.r === r);
+  if (clicked) { selectPlaced(clicked === selectedTower ? null : clicked); return; }
+  selectPlaced(null);
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS || !canBuild(c, r)) return;
+  money -= TOWER_TYPES[selectedType].cost;
+  const t = { type: selectedType, tracks: {}, spent: TOWER_TYPES[selectedType].cost, c, r,
+              x: c * TILE + TILE / 2, y: r * TILE + TILE / 2, cooldown: 0, angle: -Math.PI / 4, recoil: 0, flash: 0 };
+  t.stats = towerStats(t);
+  towers.push(t);
+  burst(t.x, t.y + 8, '#cfc6b0', 6, 50);
+  updateHud(true);
+});
+
+// ================== ПРОКАЧКА ==================
+// Характеристики = базовые + купленные уровни каждой ветки
+function towerStats(t) {
+  const s = { ...TOWER_TYPES[t.type] };
+  const tracks = s.tracks || {};
+  for (const key in tracks) {
+    for (let i = 0; i < (t.tracks[key] || 0); i++) Object.assign(s, tracks[key].levels[i]);
+  }
+  return s;
+}
+function nextUpgrade(t, key) {
+  const tr = (TOWER_TYPES[t.type].tracks || {})[key];
+  return tr ? tr.levels[t.tracks[key] || 0] || null : null;
+}
+// сколько уровней куплено всего (для точек под башней)
+function totalUpgrades(t) { return Object.values(t.tracks).reduce((a, b) => a + b, 0); }
+
+function selectPlaced(t) {
+  selectedTower = t;
+  updateHud(true);
+}
+
+// key — ветка; без key берётся первая ветка башни
+function upgradeSelected(key) {
+  const t = selectedTower;
+  if (!t) return;
+  const keys = Object.keys(TOWER_TYPES[t.type].tracks || {});
+  if (typeof key !== 'string') key = keys[0];
+  const up = key && nextUpgrade(t, key);
+  if (!up || money < up.cost) return;
+  money -= up.cost;
+  t.spent += up.cost; // учитываем для цены продажи
+  t.tracks[key] = (t.tracks[key] || 0) + 1;
+  t.stats = towerStats(t);
+  burst(t.x, t.y, '#e9b949', 10, 80);
+  updateHud(true);
+}
+
+function sellPrice(t) { return Math.floor(t.spent * SELL_RATE); }
+function sellSelected() {
+  const t = selectedTower;
+  if (!t) return;
+  money += sellPrice(t);
+  burst(t.x, t.y, '#e9b949', 8, 90);
+  towers = towers.filter(x => x !== t);
+  selectPlaced(null);
+}
+
+// ================== ИНТЕРФЕЙС ==================
+const COIN = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#e9b949"/><circle cx="8" cy="8" r="4" fill="none" stroke="#a8842f" stroke-width="1.5"/></svg>';
+const selCard = document.getElementById('selCard');
+const towerInfo = document.getElementById('towerInfo');
+const menu = document.getElementById('towerMenu');
+const towerKeys = Object.keys(TOWER_TYPES);
+
+function makeIcon(key, size) {
+  const icon = document.createElement('canvas');
+  const dpr = window.devicePixelRatio || 1;
+  icon.width = icon.height = size * dpr;
+  const g = icon.getContext('2d');
+  g.scale(dpr * size / 40, dpr * size / 40);
+  drawTowerBody({ type: key, x: 20, y: 21, angle: -Math.PI / 4, c: 0 }, g, 0);
+  return icon;
+}
+
+towerKeys.forEach((key, i) => {
+  const t = TOWER_TYPES[key];
+  const btn = document.createElement('button');
+  btn.className = 'tower-card';
+  btn.dataset.type = key;
+  btn.title = t.desc;
+  btn.appendChild(makeIcon(key, 34));
+  btn.insertAdjacentHTML('beforeend',
+    `<div><div class="tn">${t.name}</div><div class="tc">${COIN}${t.cost}</div></div><span class="key">${i + 1}</span>`);
+  btn.addEventListener('click', () => selectTower(key));
+  btn.addEventListener('mouseenter', () => showTowerInfo(key));
+  btn.addEventListener('mouseleave', () => showTowerInfo(selectedType));
+  menu.appendChild(btn);
+});
+
+function showTowerInfo(key) {
+  const t = TOWER_TYPES[key];
+  towerInfo.innerHTML = `<b style="color:var(--text)">${t.name}.</b> ${t.desc}.`;
+}
+
+function selectTower(key) {
+  selectedType = key;
+  showTowerInfo(key);
+  updateHud(true);
+}
+
+// Панель прокачки: всплывает на поле рядом с выбранной башней
+function renderSelCard() {
+  const t = selectedTower;
+  if (!t || !towers.includes(t)) {
+    selectedTower = null;
+    selCard.style.display = 'none';
+    return;
+  }
+  const s = t.stats, tracks = TOWER_TYPES[t.type].tracks || {};
+  // подсказка с текущими параметрами — при наведении на название
+  const statsTip = SHOW_STATS[t.type].map(k => `${STAT_FMT[k][0]}: ${STAT_FMT[k][1](s[k])}`).join('\n');
+  let html = `<div class="sh" title="${statsTip}">${s.name}<small>Esc — закрыть</small></div>`;
+  Object.keys(tracks).forEach((key, idx) => {
+    const tr = tracks[key], lvl = t.tracks[key] || 0, max = tr.levels.length;
+    const up = nextUpgrade(t, key);
+    html += `<div class="track"><div class="th">${tr.label}<span class="pips">${'<i class="on"></i>'.repeat(lvl)}${'<i></i>'.repeat(max - lvl)}</span></div>`;
+    if (up) {
+      // что изменится: берём главный параметр уровня (первый после цены)
+      const k = Object.keys(up).find(k => k !== 'cost' && STAT_FMT[k]);
+      // если уровень качает не тот параметр, что в названии ветки, подписываем его
+      const mainKey = Object.keys(tr.levels[0]).find(x => x !== 'cost');
+      const pre = k !== mainKey ? STAT_FMT[k][0].toLowerCase() + ' ' : '';
+      html += `<button class="up-btn" data-track="${key}" title="Клавиша ${idx === 0 ? 'U' : 'I'}" ${money < up.cost ? 'disabled' : ''}>
+          <span>${pre}${STAT_FMT[k][1](s[k])} → <b>${STAT_FMT[k][1](up[k])}</b></span><span class="price">${COIN}${up.cost}</span></button>`;
+    } else {
+      html += `<div class="maxed">Максимум</div>`;
+    }
+    html += `</div>`;
+  });
+  html += `<button class="sell-btn" id="sellBtn" title="Клавиша S"><span>Продать</span><span>+${sellPrice(t)}</span></button>`;
+  selCard.innerHTML = html;
+  selCard.querySelectorAll('.up-btn').forEach(b => b.onclick = () => upgradeSelected(b.dataset.track));
+  document.getElementById('sellBtn').onclick = sellSelected;
+  positionSelCard();
+}
+
+// Ставим панель справа от башни, а если не влезает — слева; не выходим за поле
+function positionSelCard() {
+  const t = selectedTower;
+  if (!t) return;
+  selCard.style.display = 'flex';
+  const k = canvas.clientWidth / W;
+  const cx = canvas.offsetLeft, cy = canvas.offsetTop;
+  let left = cx + (t.x + TILE * 0.75) * k;
+  if (left + selCard.offsetWidth > cx + canvas.clientWidth - 4) left = cx + (t.x - TILE * 0.75) * k - selCard.offsetWidth;
+  let top = cy + t.y * k - selCard.offsetHeight / 2;
+  top = Math.max(cy + 4, Math.min(top, cy + canvas.clientHeight - selCard.offsetHeight - 4));
+  selCard.style.left = left + 'px';
+  selCard.style.top = top + 'px';
+}
+
+function bumpChip(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+
+document.getElementById('startBtn').addEventListener('click', startWave);
+
+// Тестовая панель
+const testPanel = document.getElementById('testPanel');
+const testWaveInput = document.getElementById('testWave');
+const godBox = document.getElementById('godMode');
+testWaveInput.max = TOTAL_WAVES;
+if (TEST_MODE) {
+  godMode = godBox.checked;
+  godBox.addEventListener('change', () => { godMode = godBox.checked; });
+} else {
+  testPanel.style.display = 'none';
+}
+
+// Сразу запускает волну n: текущие враги и снаряды убираются, башни и деньги остаются
+function jumpToWave(n) {
+  n = Math.max(1, Math.min(TOTAL_WAVES, Math.floor(n) || 1));
+  if (gameState !== 'playing') resetGame();
+  enemies = []; bullets = []; spawnQueue = [];
+  waveActive = false; autoTimer = 0;
+  wave = n - 1;
+  startWave();
+}
+document.getElementById('testGo').addEventListener('click', () => jumpToWave(+testWaveInput.value));
+testWaveInput.addEventListener('keydown', e => {
+  e.stopPropagation(); // цифры в поле не должны переключать башни
+  if (e.key === 'Enter') jumpToWave(+testWaveInput.value);
+});
+
+// Автостарт волн
+const autoBox = document.getElementById('autoBox');
+function toggleAuto() {
+  autoStart = !autoStart;
+  autoBox.checked = autoStart;
+  // если включили между волнами — запускаем следующую после паузы
+  if (autoStart && !waveActive && wave > 0) autoTimer = AUTO_DELAY;
+}
+autoBox.addEventListener('change', () => { if (autoBox.checked !== autoStart) toggleAuto(); });
+
+// Скорость
+const speedBtns = document.querySelectorAll('#speed button');
+speedBtns.forEach(btn => btn.addEventListener('click', () => setSpeed(+btn.dataset.speed)));
+function setSpeed(s) {
+  gameSpeed = s;
+  speedBtns.forEach(b => b.classList.toggle('active', +b.dataset.speed === s));
+}
+
+// Кнопки не должны «залипать» в фокусе (иначе пробел нажимает их ещё раз)
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+
+// Горячие клавиши
+document.addEventListener('keydown', e => {
+  const idx = parseInt(e.key) - 1;
+  if (idx >= 0 && idx < towerKeys.length) selectTower(towerKeys[idx]);
+  if (e.code === 'Space') { e.preventDefault(); startWave(); }
+  if (e.code === 'KeyA') toggleAuto();
+  if (e.code === 'KeyU' || e.code === 'KeyI') {
+    const keys = selectedTower ? Object.keys(TOWER_TYPES[selectedTower.type].tracks || {}) : [];
+    const key = keys[e.code === 'KeyU' ? 0 : 1];
+    if (key) upgradeSelected(key);
+  }
+  if (e.code === 'KeyS') sellSelected();
+  if (e.code === 'Escape') selectPlaced(null);
+});
+
+let hudCache = '';
+function updateHud(force) {
+  const state = [money, lives, wave, waveActive, gameState, selectedType, selectedTower && totalUpgrades(selectedTower)].join('|');
+  if (!force && state === hudCache) return; // не трогаем DOM без изменений
+  hudCache = state;
+  document.getElementById('money').textContent = money;
+  document.getElementById('lives').textContent = lives;
+  document.getElementById('wave').textContent = wave + '/' + TOTAL_WAVES;
+  document.getElementById('startBtn').disabled = waveActive || gameState !== 'playing';
+  const next = waveConfig(Math.min(wave + 1, TOTAL_WAVES));
+  document.getElementById('waveInfo').textContent = waveActive
+    ? `Идёт волна ${wave}: осталось ${spawnQueue.length + enemies.length} врагов`
+    : wave >= TOTAL_WAVES ? 'Все волны пройдены' : `Следующая: ${next.count} врагов, ${next.hp} здоровья`;
+  menu.querySelectorAll('.tower-card').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.type === selectedType);
+    btn.classList.toggle('poor', money < TOWER_TYPES[btn.dataset.type].cost);
+  });
+  renderSelCard();
+}
+
+// ================== ИГРОВОЙ ЦИКЛ ==================
+let last = performance.now();
+let infoTimer = 0;
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); // защита от скачков при сворачивании вкладки
+  last = now;
+  // при ускорении делаем несколько шагов, чтобы снаряды не «проскакивали»
+  for (let i = 0; i < gameSpeed; i++) update(dt);
+  infoTimer += dt;
+  updateHud(infoTimer > 0.25 && waveActive && (infoTimer = 0, true)); // счётчик врагов обновляем 4 раза в секунду
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Поле растягивается на всё свободное место, сохраняя пропорции 20×12.
+// Логика игры всегда работает в координатах W×H, а при отрисовке всё масштабируется.
+const stage = document.getElementById('stage');
+function resize() {
+  const k = Math.min((stage.clientWidth - 20) / W, (stage.clientHeight - 20) / H);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = Math.floor(W * k) + 'px';
+  canvas.style.height = Math.floor(H * k) + 'px';
+  canvas.width = Math.floor(W * k * dpr);
+  canvas.height = Math.floor(H * k * dpr);
+  ctx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); // чёткая картинка на любом экране
+}
+window.addEventListener('resize', () => { resize(); positionSelCard(); });
+
+buildBackground();
+resize();
+showTowerInfo(selectedType);
+resetGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
