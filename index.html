@@ -38,9 +38,9 @@
   .brand { font-size: 17px; font-weight: 700; letter-spacing: 0.5px; color: var(--gold); display: flex; align-items: center; gap: 8px; }
   .brand small { color: var(--muted); font-weight: 400; font-size: 11px; letter-spacing: 0; }
 
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; display: flex; flex-direction: column; gap: 0; }
-  .chip .v { display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 700; }
+  .stats { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 5px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 5px 6px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+  .chip .v { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 700; }
   .chip small { color: var(--muted); font-size: 11px; }
   .chip svg { width: 14px; height: 14px; flex-shrink: 0; }
   .chip.bump { animation: bump 0.35s; }
@@ -132,6 +132,66 @@
   .test-row button { flex: 1; padding: 6px; border-radius: 6px; background: #4a3f22; color: #f3dc9b; font-weight: 600; font-size: 12px; }
   #testPanel { padding: 7px 9px; gap: 6px; }
   #testPanel .switch { font-size: 12px; }
+
+  /* Инвентарь башни */
+  .inv { display: flex; gap: 5px; align-items: center; }
+  .inv .lbl { font-size: 11px; color: var(--muted); margin-right: auto; }
+  .slot {
+    width: 30px; height: 30px; border-radius: 6px; padding: 0; display: flex; align-items: center; justify-content: center;
+    background: #13161b; border: 1px dashed #3a3f4b;
+  }
+  .slot.full { border: 1px solid #6b5a2c; background: #221f17; }
+  .slot.full:hover { border-color: var(--red); }
+  .slot svg { width: 22px; height: 22px; }
+  .ico { position: relative; display: inline-flex; flex-shrink: 0; }
+  .ico .tier {
+    position: absolute; right: -4px; bottom: -4px; font-size: 8px; font-weight: 700; line-height: 1;
+    padding: 1px 2px; border-radius: 3px; background: #1d1a12; color: var(--gold); border: 1px solid #4a3f22;
+  }
+
+  /* Переключатель магазина: башни / предметы */
+  .shop-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #13161b; border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; }
+  .shop-tabs button { background: transparent; color: var(--muted); padding: 4px 0; border-radius: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .shop-tabs button.active { background: var(--card-hi); color: var(--gold); box-shadow: inset 0 0 0 1px #3a3f4b; }
+  .shop-tabs kbd { margin-left: 4px; }
+
+  /* Магазин предметов: строка — предмет, столбцы — уровни */
+  .item-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .item-card {
+    display: flex; align-items: center; gap: 6px; padding: 5px 5px; background: #191c22;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .item-card:hover:not(:disabled) { background: var(--card-hi); border-color: #4a3f22; }
+  .item-card:disabled { opacity: 0.45; }
+  .item-card svg { width: 22px; height: 22px; }
+  .item-card .ic { font-size: 12px; font-weight: 700; color: #8fd8ff; display: flex; align-items: center; gap: 2px; }
+  .item-card .ic svg, .chip .shard { width: 11px; height: 11px; }
+  .item-card.poor .ic { color: var(--red); }
+  .item-card { cursor: grab; touch-action: none; user-select: none; }
+  .item-card.dragging { opacity: 0.35; }
+  .item-card.hint { animation: hint 0.5s; }
+  @keyframes hint { 25%, 75% { transform: translateY(-3px); border-color: var(--gold); } 50% { transform: translateY(0); } }
+  body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+
+  /* Предмет, который тащат */
+  .drag-ghost {
+    /* висит над курсором, чтобы не закрывать башню под ним */
+    position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, calc(-100% - 16px));
+    display: flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 9px;
+    background: rgba(22,25,31,0.95); border: 2px solid #4a3f22; box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .drag-ghost svg { width: 26px; height: 26px; }
+  .drag-ghost .dp { display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: #8fd8ff; }
+  .drag-ghost .dp svg { width: 11px; height: 11px; }
+  .drag-ghost.ok { border-color: #6fd47f; background: rgba(28,52,34,0.95); }
+  .drag-ghost.bad { border-color: var(--red); background: rgba(58,28,30,0.95); }
+  /* успех: втягивается в башню */
+  .drag-ghost.drop-ok { transition: left 0.25s ease-in, top 0.25s ease-in, transform 0.3s ease-in, opacity 0.3s ease-in; transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+  /* неудача: встряска, затем возврат в магазин */
+  .drag-ghost.drop-bad { animation: shake 0.3s; border-color: var(--red); }
+  .drag-ghost.return { transition: left 0.28s ease-out, top 0.28s ease-out, opacity 0.28s; opacity: 0; animation: none; }
+  @keyframes shake { 20% { margin-left: -6px; } 40% { margin-left: 6px; } 60% { margin-left: -4px; } 80% { margin-left: 4px; } }
 </style>
 </head>
 <body>
@@ -159,6 +219,10 @@
       <div class="v"><svg viewBox="0 0 16 16"><path d="M3 2 v12 M3 3 h9 l-2 3 l2 3 h-9" stroke="#7fb4f0" stroke-width="1.6" fill="#7fb4f033"/></svg><span id="wave"></span></div>
       <small>волна</small>
     </div>
+    <div class="chip" id="shardsChip" title="Осколки — валюта для предметов. Даются за волны и за убийство курьеров">
+      <div class="v"><svg viewBox="0 0 16 16"><path d="M8 1 L13 6 L8 15 L3 6 Z" fill="#6fc8f0" stroke="#2f6f8f" stroke-width="1"/><path d="M8 1 L8 15 L3 6 Z" fill="#b5e8ff"/></svg><span id="shards"></span></div>
+      <small>осколки</small>
+    </div>
   </div>
 
   <section class="card">
@@ -175,8 +239,12 @@
   </section>
 
   <section class="card">
-    <h3 title="Клавиши 1–8">Башни <kbd>1–8</kbd></h3>
+    <div class="shop-tabs" title="Переключить магазин — клавиша Q">
+      <button data-tab="towers" class="active">Башни</button>
+      <button data-tab="items">Предметы<kbd>Q</kbd></button>
+    </div>
     <div id="towerMenu" class="tower-grid"></div>
+    <div id="itemMenu" class="item-grid" style="display:none"></div>
     <div id="towerInfo" class="muted"></div>
   </section>
 
@@ -186,6 +254,7 @@
       <button id="testGo">Тест: запустить волну</button>
     </div>
     <label class="switch"><input type="checkbox" id="godMode" checked><span class="knob"></span>Без потери жизней</label>
+    <div class="test-row"><button id="testShards">Тест: +50 осколков</button></div>
   </section>
 
 </aside>
@@ -197,7 +266,8 @@ const COLS = 20, ROWS = 12;
 const W = COLS * TILE, H = ROWS * TILE; // логический размер поля
 const TOTAL_WAVES = 30;
 const AUTO_DELAY = 2;     // секунд паузы перед автостартом волны
-const START_MONEY = 3000; // ДЛЯ ТЕСТОВ. Обычное значение — 100
+const START_MONEY = 10000; // ДЛЯ ТЕСТОВ. Обычное значение — 100
+const START_SHARDS = 100;  // ДЛЯ ТЕСТОВ. Обычное значение — 0
 const TEST_MODE = true;   // ДЛЯ ТЕСТОВ: панель «запуск любой волны» и режим без потери жизней
 const SELL_RATE = 0.5;    // при продаже возвращается половина вложенного
 
@@ -333,7 +403,7 @@ const pct = v => Math.round(v * 100) + '%';
 const STAT_FMT = {
   damage:   ['Урон', v => Math.round(v * 10) / 10],
   fireRate: ['Перезарядка', v => v.toFixed(2) + ' с'],
-  range:    ['Радиус', v => v],
+  range:    ['Радиус', v => Math.round(v)],
   splash:   ['Радиус взрыва', v => v],
   arrows:   ['Стрелы', v => v],
   chain:    ['Отскоки', v => v],
@@ -354,6 +424,74 @@ const SHOW_STATS = {
   bonds: ['share', 'links', 'range'],
   nova: ['damage', 'fireRate', 'range']
 };
+
+// ================== ПРЕДМЕТЫ ==================
+// Инвентарь башни — 3 слота, как у героя в Доте. Предметы покупаются за осколки.
+// У каждого предмета 3 уровня (tiers): bonus — прибавка, cost — цена в осколках.
+// Покупка более высокого уровня, когда у башни уже есть этот предмет ниже уровнем,
+// заменяет его, а цена уменьшается на стоимость старого.
+// attackOnly — нельзя положить в башни-саппорты (те, что не атакуют).
+const INV_SLOTS = 3;
+const ITEM_SELL_RATE = 0.5; // при продаже предмета возвращается половина осколков
+const ROMAN = ['I', 'II', 'III'];
+const ITEM_FAMILIES = {
+  glove: {
+    name: 'Glove', what: 'скорости атаки', attackOnly: true,
+    tiers: [{ cost: 4, bonus: 0.10 }, { cost: 9, bonus: 0.20 }, { cost: 16, bonus: 0.32 }],
+    apply: (s, b) => { s.fireRate /= 1 + b; },
+    icon: '<svg viewBox="0 0 24 24"><path d="M7 21 v-6 l-2-4 a1.5 1.5 0 0 1 2.6-1.4 L9 12 V5 a1.4 1.4 0 0 1 2.8 0 V11 V4 a1.4 1.4 0 0 1 2.8 0 V11 V5.5 a1.4 1.4 0 0 1 2.8 0 V15 l-1.5 6 z" fill="#c98a4b" stroke="#6e4423" stroke-width="1.2" stroke-linejoin="round"/><rect x="7" y="18" width="9.5" height="3" rx="1" fill="#8a5a2e"/></svg>'
+  },
+  claymore: {
+    name: 'Claymore', what: 'урона', attackOnly: true,
+    tiers: [{ cost: 4, bonus: 0.10 }, { cost: 9, bonus: 0.20 }, { cost: 16, bonus: 0.32 }],
+    apply: (s, b) => { s.damage *= 1 + b; },
+    icon: '<svg viewBox="0 0 24 24"><path d="M19 3 L20.5 4.5 L10 15 L8.5 13.5 Z" fill="#d7dde6" stroke="#7d8796" stroke-width="1"/><path d="M6 11.5 L12.5 18" stroke="#c9a957" stroke-width="2.4" stroke-linecap="round"/><path d="M8.8 15.2 L4.5 19.5" stroke="#6e4423" stroke-width="2.4" stroke-linecap="round"/><circle cx="3.8" cy="20.2" r="1.5" fill="#c9a957"/></svg>'
+  },
+  lens: {
+    // радиус растёт медленнее: площадь зоны растёт как квадрат радиуса
+    name: 'Lens', what: 'радиуса', attackOnly: false,
+    tiers: [{ cost: 4, bonus: 0.10 }, { cost: 9, bonus: 0.17 }, { cost: 16, bonus: 0.25 }],
+    apply: (s, b) => { s.range *= 1 + b; },
+    icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#7fd0f0" fill-opacity="0.35" stroke="#c9a957" stroke-width="2"/><path d="M8.5 9 a4.5 4.5 0 0 1 4-2.5" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.8"/></svg>'
+  }
+};
+// Плоский список предметов: ключ «семейство + уровень», например glove2
+const ITEMS = {};
+for (const fam in ITEM_FAMILIES) {
+  const F = ITEM_FAMILIES[fam];
+  F.tiers.forEach((tr, i) => {
+    ITEMS[fam + (i + 1)] = {
+      fam, tier: i + 1, name: `${F.name} ${ROMAN[i]}`, cost: tr.cost, attackOnly: F.attackOnly,
+      desc: `+${Math.round(tr.bonus * 100)}% ${F.what}`,
+      apply: s => F.apply(s, tr.bonus)
+    };
+  });
+}
+// Иконка предмета с отметкой уровня
+function itemIcon(key) {
+  const it = ITEMS[key];
+  return `<span class="ico">${ITEM_FAMILIES[it.fam].icon}<span class="tier">${ROMAN[it.tier - 1]}</span></span>`;
+}
+const SHARD = '<svg viewBox="0 0 16 16"><path d="M8 1 L13 6 L8 15 L3 6 Z" fill="#6fc8f0" stroke="#2f6f8f" stroke-width="1"/><path d="M8 1 L8 15 L3 6 Z" fill="#b5e8ff"/></svg>';
+const isSupport = type => !TOWER_TYPES[type].fireRate;
+function canHoldItem(t, key) { return !(ITEMS[key].attackOnly && isSupport(t.type)); }
+function itemSellPrice(key) { return Math.floor(ITEMS[key].cost * ITEM_SELL_RATE); }
+
+// Как купить предмет key в башню t: { slot, price } или { reason } если нельзя.
+// Если у башни есть тот же предмет ниже уровнем — он заменяется, цена за вычетом старого.
+function itemPurchase(t, key) {
+  if (!t) return { reason: 'Выбери башню на поле' };
+  if (!canHoldItem(t, key)) return { reason: 'Нельзя в башни-саппорты' };
+  const it = ITEMS[key];
+  let slot = -1, price = it.cost;
+  t.items.forEach((k, i) => {
+    if (k && ITEMS[k].fam === it.fam && ITEMS[k].tier < it.tier && (slot < 0 || ITEMS[k].tier > ITEMS[t.items[slot]].tier)) slot = i;
+  });
+  if (slot >= 0) price = it.cost - ITEMS[t.items[slot]].cost;
+  else slot = t.items.indexOf(null);
+  if (slot < 0) return { reason: 'Нет свободного слота' };
+  return { slot, price };
+}
 
 // ================== КАРТА ==================
 // Две стороны: светлая (низ-слева, там Древний, которого защищаем)
@@ -417,9 +555,9 @@ for (let r = 0; r < ROWS; r++) {
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
-let money, lives, wave, enemies, towers, bullets, explosions, bolts, pulses, bondGroups, particles;
+let money, shards, lives, wave, enemies, towers, bullets, explosions, bolts, pulses, bondGroups, particles, floats;
 let spawnQueue, spawnTimer, spawnInterval = 0.8, waveActive, gameState; // 'playing' | 'won' | 'lost'
-let selectedType = 'basic';
+let selectedType = null; // башня для постройки; null — режим постройки выключен
 let selectedTower = null;
 let autoStart = false, autoTimer = 0;
 let gameSpeed = 1;
@@ -428,8 +566,8 @@ let ancientHit = 0;
 let mouse = { x: -1, y: -1 };
 
 function resetGame() {
-  money = START_MONEY; lives = 20; wave = 0;
-  enemies = []; towers = []; bullets = []; explosions = []; bolts = []; pulses = []; bondGroups = []; particles = [];
+  money = START_MONEY; shards = START_SHARDS; lives = 20; wave = 0;
+  enemies = []; towers = []; bullets = []; explosions = []; bolts = []; pulses = []; bondGroups = []; particles = []; floats = [];
   spawnQueue = []; spawnTimer = 0; waveActive = false;
   gameState = 'playing';
   selectedTower = null;
@@ -448,6 +586,18 @@ function waveConfig(n) {
   };
 }
 
+// ================== ОСКОЛКИ ==================
+// Валюта для предметов. Источники: награда за каждую волну (за каждую 5-ю — больше)
+// и курьеры — редкие быстрые враги с осколками.
+function waveShards(n) { return n % 5 === 0 ? 3 : 1; }
+// Курьер приходит в каждой 3-й волне. Сбежавший курьер жизнь не отнимает — просто уносит осколки.
+function hasCourier(n) { return n % 3 === 0; }
+function courierConfig(n) {
+  const c = waveConfig(n);
+  return { ...c, hp: Math.round(c.hp * 4), speed: Math.min(150, c.speed * 1.45), reward: 10,
+           courier: true, shards: 2 + Math.floor(n / 10) };
+}
+
 function startWave() {
   if (waveActive || gameState !== 'playing') return;
   wave++;
@@ -455,6 +605,8 @@ function startWave() {
   const cfg = waveConfig(wave);
   spawnInterval = cfg.interval;
   for (let i = 0; i < cfg.count; i++) spawnQueue.push(cfg);
+  // курьер идёт примерно в середине волны, в толпе
+  if (hasCourier(wave)) spawnQueue.splice(Math.floor(cfg.count / 2), 0, courierConfig(wave));
   spawnTimer = 0;
   updateHud(true);
 }
@@ -464,7 +616,8 @@ function spawnEnemy(cfg) {
     x: PATH[0].x, y: PATH[0].y, dir: Math.PI,
     hp: cfg.hp, maxHp: cfg.hp,
     speed: cfg.speed, reward: cfg.reward,
-    r: 9 + Math.min(3, wave / 10), // поздние враги чуть крупнее
+    courier: !!cfg.courier, shards: cfg.shards || 0,
+    r: (cfg.courier ? 8 : 9) + Math.min(3, wave / 10), // поздние враги чуть крупнее
     target: 1,        // индекс следующей точки пути
     progress: 0,      // пройденная дистанция (для выбора цели)
     slow: 1,          // множитель скорости от ледников
@@ -483,7 +636,11 @@ function damageEnemy(e, amount, shared = false) {
   if (amount >= 2) e.hit = 0.08;
   if (e.hp <= 0) {
     e.dead = true; money += e.reward;
-    burst(e.x, e.y, '#c4553f', 7, 70);
+    burst(e.x, e.y, e.courier ? '#8fd8ff' : '#c4553f', e.courier ? 14 : 7, 70);
+    if (e.shards) {
+      shards += e.shards;
+      floats.push({ x: e.x, y: e.y - 10, text: '+' + e.shards, color: '#8fd8ff', t: 0 });
+    }
   }
   if (!shared && e.bond) {
     for (const o of e.bond.members) {
@@ -623,7 +780,10 @@ function update(dt) {
     }
     if (e.hit > 0) e.hit -= dt;
     if (e.bondFlash > 0) e.bondFlash -= dt;
-    if (e.target >= PATH.length && !e.dead) {
+    if (e.target >= PATH.length && !e.dead && e.courier) {
+      e.dead = true; // курьер сбежал: жизнь не теряется, осколки уходят вместе с ним
+      floats.push({ x: e.x, y: e.y - 14, text: 'курьер сбежал', color: '#9aa0aa', t: 0 });
+    } else if (e.target >= PATH.length && !e.dead) {
       e.dead = true;
       ancientHit = 0.4;
       burst(ANCIENT.x, ANCIENT.y, '#ff6b5a', 5, 60);
@@ -723,6 +883,8 @@ function update(dt) {
     p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9;
   }
   particles = particles.filter(p => p.life < p.max);
+  for (const f of floats) { f.t += dt; f.y -= 22 * dt; }
+  floats = floats.filter(f => f.t < 1.2);
   if (ancientHit > 0) ancientHit -= dt;
 
   enemies = enemies.filter(e => !e.dead);
@@ -732,6 +894,7 @@ function update(dt) {
   if (waveActive && spawnQueue.length === 0 && enemies.length === 0 && gameState === 'playing') {
     waveActive = false;
     money += 20; // бонус за волну
+    shards += waveShards(wave);
     if (wave >= TOTAL_WAVES) gameState = 'won';
     else if (autoStart) autoTimer = AUTO_DELAY; // автостарт следующей волны
   }
@@ -866,27 +1029,23 @@ function drawAura(t, now) {
   const s = t.stats, x = t.x, y = t.y;
   if (t.type === 'frost') {
     const p = 0.5 + 0.5 * Math.sin(now * 2 + t.c);
-    circle(ctx, x, y, s.range, `rgba(143,220,247,${0.06 + 0.04 * p})`, 'rgba(143,220,247,0.3)', 1);
+    // Ауры приглушены: без контура, еле заметная заливка — полный радиус виден при выделении башни
+    circle(ctx, x, y, s.range, `rgba(143,220,247,${0.025 + 0.015 * p})`);
     for (let i = 0; i < 6; i++) { // снежинки по кругу
       const a = now * 0.4 + i * Math.PI / 3, d = s.range * (0.55 + 0.3 * Math.sin(now + i));
-      circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, 1.4, 'rgba(220,245,255,0.6)');
+      circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, 1.2, 'rgba(220,245,255,0.3)');
     }
   } else if (t.type === 'acid') {
-    circle(ctx, x, y, s.range, 'rgba(140,200,40,0.13)', 'rgba(155,209,59,0.4)', 1.2);
+    circle(ctx, x, y, s.range, 'rgba(140,200,40,0.04)');
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4 + t.c, d = s.range * (0.25 + ((i * 37) % 60) / 100);
       const ph = (now * 0.8 + i * 0.37) % 1; // пузырь растёт и лопается
-      circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + ph * 4, null, `rgba(190,240,90,${0.7 * (1 - ph)})`, 1.3);
+      circle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + ph * 3, null, `rgba(190,240,90,${0.3 * (1 - ph)})`, 1);
     }
   } else if (t.type === 'bonds') {
-    circle(ctx, x, y, s.range, 'rgba(163,123,224,0.07)');
-    ctx.setLineDash([3, 6]); ctx.lineDashOffset = -now * 8;
-    circle(ctx, x, y, s.range, null, 'rgba(180,140,240,0.45)', 1.3);
-    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    circle(ctx, x, y, s.range, 'rgba(163,123,224,0.025)');
   } else if (t.type === 'bloodlust') {
-    ctx.setLineDash([6, 8]); ctx.lineDashOffset = now * 6;
-    circle(ctx, x, y, s.range, 'rgba(224,65,58,0.04)', 'rgba(224,65,58,0.35)', 1.2);
-    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    circle(ctx, x, y, s.range, 'rgba(224,65,58,0.025)');
   }
 }
 
@@ -990,7 +1149,13 @@ function drawEnemy(e, now) {
   ctx.beginPath(); ctx.ellipse(e.x + 1, e.y + r * 0.75, r * 0.9, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
   // тело
   const slowed = e.slow < 1;
-  circle(ctx, x, y, r, slowed ? '#7d6fb5' : '#b8473a', slowed ? '#c4e9ff' : '#5e1f18', 2);
+  if (e.courier) {
+    // курьер: светящийся синий, над ним — осколок
+    circle(ctx, x, y, r + 4, `rgba(111,200,240,${0.18 + 0.1 * Math.sin(now * 6)})`);
+    circle(ctx, x, y, r, slowed ? '#5a7fc0' : '#2f8fc0', '#c8f0ff', 2);
+  } else {
+    circle(ctx, x, y, r, slowed ? '#7d6fb5' : '#b8473a', slowed ? '#c4e9ff' : '#5e1f18', 2);
+  }
   circle(ctx, x - r * 0.3, y - r * 0.35, r * 0.35, 'rgba(255,255,255,0.14)');
   // «глаза» смотрят по направлению движения
   for (const side of [-0.55, 0.55]) {
@@ -1003,6 +1168,11 @@ function drawEnemy(e, now) {
   if (e.amp > 0) circle(ctx, x, y, r + 3, null, 'rgba(155,209,59,0.85)', 1.6);
   if (e.bondFlash > 0) circle(ctx, x, y, r + 5, null, `rgba(200,150,255,${e.bondFlash / 0.15})`, 2.5);
   if (e.bond) circle(ctx, x, y - r - 2, 2.2, '#c39bff');
+  if (e.courier) {
+    const sy = y - r - 12 + Math.sin(now * 4) * 1.5;
+    ctx.beginPath(); ctx.moveTo(x, sy - 5); ctx.lineTo(x + 4, sy); ctx.lineTo(x, sy + 6); ctx.lineTo(x - 4, sy); ctx.closePath();
+    ctx.fillStyle = '#8fd8ff'; ctx.fill(); ctx.strokeStyle = '#1f4f66'; ctx.lineWidth = 1; ctx.stroke();
+  }
   // полоска здоровья — только у раненых
   if (e.hp < e.maxHp) {
     const f = Math.max(0, e.hp / e.maxHp), bw = r * 2 + 4;
@@ -1048,12 +1218,12 @@ function draw() {
 
   // Предпросмотр постройки
   const mc = Math.floor(mouse.x / TILE), mr = Math.floor(mouse.y / TILE);
-  if (gameState === 'playing' && mc >= 0 && mc < COLS && mr >= 0 && mr < ROWS) {
+  if (gameState === 'playing' && !(drag && drag.active) && mc >= 0 && mc < COLS && mr >= 0 && mr < ROWS) {
     const cx = mc * TILE + TILE / 2, cy = mr * TILE + TILE / 2;
     const existing = towers.find(t => t.c === mc && t.r === mr);
     if (existing) {
       if (existing !== selectedTower) drawRange(cx, cy, existing.stats.range);
-    } else {
+    } else if (selectedType) {
       const ok = canBuild(mc, mr);
       roundRect(ctx, mc * TILE + 2, mr * TILE + 2, TILE - 4, TILE - 4, 6);
       ctx.fillStyle = ok ? 'rgba(255,255,255,0.14)' : 'rgba(255,60,60,0.22)'; ctx.fill();
@@ -1088,6 +1258,24 @@ function draw() {
   if (selectedTower) {
     roundRect(ctx, selectedTower.x - TILE / 2 + 1, selectedTower.y - TILE / 2 + 1, TILE - 2, TILE - 2, 9);
     ctx.strokeStyle = '#e9b949'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // Перетаскивание предмета: подходящие башни подсвечены, башня под курсором — зелёная или красная
+  if (drag && drag.active) {
+    for (const t of towers) {
+      const p = itemPurchase(t, drag.key);
+      const fits = !p.reason && shards >= p.price;
+      if (t === drag.tower) continue;
+      roundRect(ctx, t.x - TILE / 2 + 2, t.y - TILE / 2 + 2, TILE - 4, TILE - 4, 9);
+      ctx.strokeStyle = fits ? `rgba(120,230,140,${0.45 + 0.25 * Math.sin(now * 6)})` : 'rgba(0,0,0,0)';
+      ctx.lineWidth = 1.5; ctx.stroke();
+      if (!fits) { ctx.fillStyle = 'rgba(10,12,16,0.45)'; ctx.fill(); } // неподходящие притушены
+    }
+    const t = drag.tower;
+    if (t) {
+      const col = drag.ok ? '120,230,140' : '235,90,80';
+      circle(ctx, t.x, t.y, 26 + 2 * Math.sin(now * 10), `rgba(${col},0.18)`, `rgba(${col},0.95)`, 2.5);
+    }
   }
 
   // Узы — тонкие нити от башни к каждому связанному врагу
@@ -1164,6 +1352,15 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
+  // Всплывающие надписи (+осколки)
+  ctx.textAlign = 'center'; ctx.font = 'bold 12px system-ui, sans-serif';
+  for (const f of floats) {
+    ctx.globalAlpha = Math.min(1, 2 * (1 - f.t / 1.2));
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillText(f.text, f.x + 1, f.y + 1);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
   // Экран конца игры
   if (gameState !== 'playing') {
     ctx.fillStyle = 'rgba(8,9,12,0.6)';
@@ -1184,7 +1381,7 @@ function draw() {
 // ================== ВВОД ==================
 function canBuild(c, r) {
   const key = c + ',' + r;
-  return !roadCells.has(key) && !treeCells.has(key) && !towers.some(t => t.c === c && t.r === r)
+  return !!selectedType && !roadCells.has(key) && !treeCells.has(key) && !towers.some(t => t.c === c && t.r === r)
     && money >= TOWER_TYPES[selectedType].cost;
 }
 
@@ -1207,11 +1404,13 @@ canvas.addEventListener('click', e => {
   selectPlaced(null);
   if (c < 0 || c >= COLS || r < 0 || r >= ROWS || !canBuild(c, r)) return;
   money -= TOWER_TYPES[selectedType].cost;
-  const t = { type: selectedType, tracks: {}, spent: TOWER_TYPES[selectedType].cost, c, r,
+  const t = { type: selectedType, tracks: {}, items: Array(INV_SLOTS).fill(null), spent: TOWER_TYPES[selectedType].cost, c, r,
               x: c * TILE + TILE / 2, y: r * TILE + TILE / 2, cooldown: 0, angle: -Math.PI / 4, recoil: 0, flash: 0 };
   t.stats = towerStats(t);
   towers.push(t);
   burst(t.x, t.y + 8, '#cfc6b0', 6, 50);
+  // после постройки режим выключается; с зажатым Shift можно ставить ещё
+  if (!e.shiftKey) selectTower(null);
   updateHud(true);
 });
 
@@ -1223,7 +1422,32 @@ function towerStats(t) {
   for (const key in tracks) {
     for (let i = 0; i < (t.tracks[key] || 0); i++) Object.assign(s, tracks[key].levels[i]);
   }
+  for (const it of t.items || []) if (it) ITEMS[it].apply(s); // предметы — поверх прокачки
   return s;
+}
+
+// Купить предмет в выбранную башню / продать предмет из слота
+// Возвращает null при успехе или текст причины, почему купить нельзя
+function buyItem(key, t = selectedTower) {
+  const p = itemPurchase(t, key);
+  if (p.reason) return p.reason;
+  if (shards < p.price) return `Не хватает осколков: нужно ${p.price}`;
+  shards -= p.price;
+  t.items[p.slot] = key;
+  t.stats = towerStats(t);
+  burst(t.x, t.y, '#8fd8ff', 16, 110);
+  pulses.push({ x: t.x, y: t.y, r: 30, t: 0 });
+  floats.push({ x: t.x, y: t.y - 18, text: ITEMS[key].name, color: '#8fd8ff', t: 0 });
+  updateHud(true);
+  return null;
+}
+function sellItem(i) {
+  const t = selectedTower;
+  if (!t || !t.items[i]) return;
+  shards += itemSellPrice(t.items[i]);
+  t.items[i] = null;
+  t.stats = towerStats(t);
+  updateHud(true);
 }
 function nextUpgrade(t, key) {
   const tr = (TOWER_TYPES[t.type].tracks || {})[key];
@@ -1258,6 +1482,7 @@ function sellSelected() {
   const t = selectedTower;
   if (!t) return;
   money += sellPrice(t);
+  for (const it of t.items) if (it) shards += itemSellPrice(it); // предметы продаются вместе с башней
   burst(t.x, t.y, '#e9b949', 8, 90);
   towers = towers.filter(x => x !== t);
   selectPlaced(null);
@@ -1289,13 +1514,14 @@ towerKeys.forEach((key, i) => {
   btn.appendChild(makeIcon(key, 34));
   btn.insertAdjacentHTML('beforeend',
     `<div><div class="tn">${t.name}</div><div class="tc">${COIN}${t.cost}</div></div><span class="key">${i + 1}</span>`);
-  btn.addEventListener('click', () => selectTower(key));
+  btn.addEventListener('click', () => selectTower(selectedType === key ? null : key)); // повторный клик — отмена
   btn.addEventListener('mouseenter', () => showTowerInfo(key));
   btn.addEventListener('mouseleave', () => showTowerInfo(selectedType));
   menu.appendChild(btn);
 });
 
 function showTowerInfo(key) {
+  if (!key) { towerInfo.innerHTML = 'Выбери башню, затем кликни по полю. Shift — поставить несколько. Esc — отмена.'; return; }
   const t = TOWER_TYPES[key];
   towerInfo.innerHTML = `<b style="color:var(--text)">${t.name}.</b> ${t.desc}.`;
 }
@@ -1328,16 +1554,22 @@ function renderSelCard() {
       // если уровень качает не тот параметр, что в названии ветки, подписываем его
       const mainKey = Object.keys(tr.levels[0]).find(x => x !== 'cost');
       const pre = k !== mainKey ? STAT_FMT[k][0].toLowerCase() + ' ' : '';
+      // значение после покупки — с учётом предметов
+      const nextS = towerStats({ ...t, tracks: { ...t.tracks, [key]: lvl + 1 } });
       html += `<button class="up-btn" data-track="${key}" title="Клавиша ${idx === 0 ? 'U' : 'I'}" ${money < up.cost ? 'disabled' : ''}>
-          <span>${pre}${STAT_FMT[k][1](s[k])} → <b>${STAT_FMT[k][1](up[k])}</b></span><span class="price">${COIN}${up.cost}</span></button>`;
+          <span>${pre}${STAT_FMT[k][1](s[k])} → <b>${STAT_FMT[k][1](nextS[k])}</b></span><span class="price">${COIN}${up.cost}</span></button>`;
     } else {
       html += `<div class="maxed">Максимум</div>`;
     }
     html += `</div>`;
   });
+  html += `<div class="inv"><span class="lbl">Предметы</span>` + t.items.map((it, i) => it
+    ? `<button class="slot full" data-slot="${i}" title="${ITEMS[it].name}: ${ITEMS[it].desc}\nКлик — продать за ${itemSellPrice(it)} осколков">${itemIcon(it)}</button>`
+    : `<button class="slot" title="Пустой слот"></button>`).join('') + `</div>`;
   html += `<button class="sell-btn" id="sellBtn" title="Клавиша S"><span>Продать</span><span>+${sellPrice(t)}</span></button>`;
   selCard.innerHTML = html;
   selCard.querySelectorAll('.up-btn').forEach(b => b.onclick = () => upgradeSelected(b.dataset.track));
+  selCard.querySelectorAll('.slot.full').forEach(b => b.onclick = () => sellItem(+b.dataset.slot));
   document.getElementById('sellBtn').onclick = sellSelected;
   positionSelCard();
 }
@@ -1386,6 +1618,126 @@ function jumpToWave(n) {
   startWave();
 }
 document.getElementById('testGo').addEventListener('click', () => jumpToWave(+testWaveInput.value));
+
+document.getElementById('testShards').addEventListener('click', () => { shards += 50; updateHud(true); });
+
+// ================== МАГАЗИН ПРЕДМЕТОВ ==================
+// Строка — предмет, столбец — уровень. Покупка кладёт предмет в выбранную башню.
+const itemMenu = document.getElementById('itemMenu');
+let shopTab = 'towers';
+for (const key in ITEMS) {
+  const btn = document.createElement('button');
+  btn.className = 'item-card';
+  btn.dataset.item = key;
+  btn.innerHTML = itemIcon(key) + `<span class="ic">${SHARD}<span></span></span>`;
+  btn.addEventListener('pointerdown', e => startItemDrag(e, key, btn));
+  btn.addEventListener('mouseenter', () => { if (!drag) showItemInfo(key); });
+  btn.addEventListener('mouseleave', () => { if (!drag) showShopHint(); });
+  itemMenu.appendChild(btn);
+}
+function showItemInfo(key) {
+  const it = ITEMS[key];
+  const note = (it.tier > 1 ? 'Если у башни этот предмет ниже уровнем — он улучшится, старый засчитается в цену. ' : '')
+    + (it.attackOnly ? 'Только для атакующих башен.' : '');
+  towerInfo.innerHTML = `<b style="color:var(--text)">${it.name}.</b> ${it.desc}. ` + (note ? `<span style="color:#c9a957">${note}</span>` : '');
+}
+function showShopHint(msg) {
+  if (shopTab === 'items') towerInfo.innerHTML = msg ||
+    'Перетащи предмет на башню, чтобы купить. Клик по предмету в слоте башни — продать за половину.';
+  else showTowerInfo(selectedType);
+}
+
+// ---------- Перетаскивание предмета на башню ----------
+// drag: { key, btn, ghost, x0, y0, active, tower, ok, price }
+let drag = null;
+const towerAtClient = (cx, cy) => {
+  const rect = canvas.getBoundingClientRect();
+  if (cx < rect.left || cx > rect.right || cy < rect.top || cy > rect.bottom) return null;
+  const c = Math.floor((cx - rect.left) * W / rect.width / TILE), r = Math.floor((cy - rect.top) * H / rect.height / TILE);
+  return towers.find(t => t.c === c && t.r === r) || null;
+};
+// экранные координаты центра башни
+function towerClientPos(t) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: rect.left + t.x * rect.width / W, y: rect.top + t.y * rect.height / H };
+}
+function startItemDrag(e, key, btn) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  drag = { key, btn, x0: e.clientX, y0: e.clientY, active: false, tower: null, ok: false };
+}
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.active) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return; // ещё не тянем — это клик
+    drag.active = true;
+    const g = drag.ghost = document.createElement('div');
+    g.className = 'drag-ghost';
+    g.innerHTML = itemIcon(drag.key) + `<span class="dp">${SHARD}<span></span></span>`;
+    document.body.appendChild(g);
+    drag.btn.classList.add('dragging');
+    document.body.classList.add('is-dragging');
+  }
+  const g = drag.ghost;
+  g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px';
+  // над какой башней и можно ли туда купить
+  const t = towerAtClient(e.clientX, e.clientY);
+  const p = itemPurchase(t, drag.key);
+  drag.tower = t;
+  drag.price = p.reason ? ITEMS[drag.key].cost : p.price;
+  drag.ok = !!t && !p.reason && shards >= p.price;
+  drag.reason = t ? (p.reason || (shards < p.price ? `Не хватает осколков: нужно ${p.price}` : null)) : null;
+  g.querySelector('.dp span').textContent = drag.price;
+  g.classList.toggle('ok', !!t && drag.ok);
+  g.classList.toggle('bad', !!t && !drag.ok);
+  showShopHint(t ? (drag.ok ? `Отпусти, чтобы купить ${ITEMS[drag.key].name} за ${drag.price} осколков`
+                            : `<span style="color:var(--red)">${drag.reason}</span>`)
+                 : 'Наведи на башню и отпусти');
+});
+document.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  document.body.classList.remove('is-dragging');
+  if (!d.active) { showShopHint('Зажми предмет и перетащи его на башню'); flashCard(d.btn); return; }
+  d.btn.classList.remove('dragging');
+  const g = d.ghost;
+  if (d.tower && d.ok && !buyItem(d.key, d.tower)) {
+    // успех: предмет «влетает» в башню
+    const p = towerClientPos(d.tower);
+    g.classList.add('drop-ok');
+    g.style.left = p.x + 'px'; g.style.top = p.y + 'px';
+    setTimeout(() => g.remove(), 320);
+    showShopHint();
+    return;
+  }
+  // неудача: встряска и возврат на место в магазине
+  if (d.tower) floats.push({ x: d.tower.x, y: d.tower.y - 18, text: d.reason, color: '#ff8a7a', t: 0 });
+  showShopHint(d.tower ? `<span style="color:var(--red)">${d.reason}</span>` : undefined);
+  g.classList.add('drop-bad');
+  setTimeout(() => {
+    const r = d.btn.getBoundingClientRect();
+    g.classList.add('return');
+    g.style.left = r.left + r.width / 2 + 'px'; g.style.top = r.top + r.height / 2 + 'px';
+    setTimeout(() => g.remove(), 300);
+  }, d.tower ? 320 : 0);
+});
+function flashCard(btn) { btn.classList.remove('hint'); void btn.offsetWidth; btn.classList.add('hint'); }
+function setShopTab(tab) {
+  shopTab = tab;
+  document.querySelectorAll('.shop-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  menu.style.display = tab === 'towers' ? '' : 'none';
+  itemMenu.style.display = tab === 'items' ? '' : 'none';
+  updateHud(true);
+}
+document.querySelectorAll('.shop-tabs button').forEach(b => b.addEventListener('click', () => setShopTab(b.dataset.tab)));
+// Цены в магазине — полные; скидка за улучшение видна при перетаскивании на башню
+function renderItemMenu() {
+  itemMenu.querySelectorAll('.item-card').forEach(btn => {
+    const key = btn.dataset.item, price = ITEMS[key].cost;
+    btn.querySelector('.ic span').textContent = price;
+    btn.classList.toggle('poor', shards < price);
+  });
+}
 testWaveInput.addEventListener('keydown', e => {
   e.stopPropagation(); // цифры в поле не должны переключать башни
   if (e.key === 'Enter') jumpToWave(+testWaveInput.value);
@@ -1415,7 +1767,8 @@ document.addEventListener('click', e => { const b = e.target.closest('button'); 
 // Горячие клавиши
 document.addEventListener('keydown', e => {
   const idx = parseInt(e.key) - 1;
-  if (idx >= 0 && idx < towerKeys.length) selectTower(towerKeys[idx]);
+  if (idx >= 0 && idx < towerKeys.length) { if (shopTab !== 'towers') setShopTab('towers'); selectTower(towerKeys[idx]); }
+  if (e.code === 'KeyQ') setShopTab(shopTab === 'towers' ? 'items' : 'towers');
   if (e.code === 'Space') { e.preventDefault(); startWave(); }
   if (e.code === 'KeyA') toggleAuto();
   if (e.code === 'KeyU' || e.code === 'KeyI') {
@@ -1424,26 +1777,29 @@ document.addEventListener('keydown', e => {
     if (key) upgradeSelected(key);
   }
   if (e.code === 'KeyS') sellSelected();
-  if (e.code === 'Escape') selectPlaced(null);
+  if (e.code === 'Escape') { selectPlaced(null); selectTower(null); }
 });
 
 let hudCache = '';
 function updateHud(force) {
-  const state = [money, lives, wave, waveActive, gameState, selectedType, selectedTower && totalUpgrades(selectedTower)].join('|');
+  const state = [money, shards, lives, wave, waveActive, gameState, selectedType, selectedTower && totalUpgrades(selectedTower)].join('|');
   if (!force && state === hudCache) return; // не трогаем DOM без изменений
   hudCache = state;
   document.getElementById('money').textContent = money;
+  document.getElementById('shards').textContent = shards;
   document.getElementById('lives').textContent = lives;
   document.getElementById('wave').textContent = wave + '/' + TOTAL_WAVES;
   document.getElementById('startBtn').disabled = waveActive || gameState !== 'playing';
   const next = waveConfig(Math.min(wave + 1, TOTAL_WAVES));
   document.getElementById('waveInfo').textContent = waveActive
     ? `Идёт волна ${wave}: осталось ${spawnQueue.length + enemies.length} врагов`
-    : wave >= TOTAL_WAVES ? 'Все волны пройдены' : `Следующая: ${next.count} врагов, ${next.hp} здоровья`;
+    : wave >= TOTAL_WAVES ? 'Все волны пройдены' : `Следующая: ${next.count} врагов, ${next.hp} здоровья` + (hasCourier(wave + 1) ? ', курьер' : '');
   menu.querySelectorAll('.tower-card').forEach(btn => {
     btn.classList.toggle('selected', btn.dataset.type === selectedType);
     btn.classList.toggle('poor', money < TOWER_TYPES[btn.dataset.type].cost);
   });
+  renderItemMenu();
+  if (shopTab === 'items') showShopHint();
   renderSelCard();
 }
 
